@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}My Profile | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="page-heading"><h1>My Profile</h1></div>
+
+    {% if profile %}
+        <div class="profile-layout">
+            <aside class="surface profile-sidebar" aria-label="Profile summary">
+                {% if picture_url %}
+                    <img class="avatar profile-avatar" src="{{ picture_url }}" alt="Your profile picture"
+                         width="96" height="96" referrerpolicy="no-referrer">
+                {% else %}
+                    <span class="avatar profile-avatar" aria-hidden="true">{{ profile.Fname[:1] }}{{ profile.LName[:1] }}</span>
+                {% endif %}
+                <h2>{{ profile.Fname }} {{ profile.LName }}</h2>
+                <p class="profile-rating">Seller rating <span>—</span></p>
+                <dl class="profile-stats">
+                    <div><dt>Listings</dt><dd>—</dd></div>
+                    <div><dt>Purchases</dt><dd>—</dd></div>
+                    <div><dt>Reviews</dt><dd>—</dd></div>
+                </dl>
+                <div class="profile-links">
+                    <a href="{{ url_for('auth.logout') }}">Log Out</a>
+                </div>
+            </aside>
+
+            <section class="surface profile-panel" aria-label="Profile">
+                <nav class="tab-list" aria-label="Profile sections">
+                    <span aria-current="page">Account Settings</span>
+                    <button type="button" disabled>My Listings</button>
+                    <button type="button" disabled>Purchase History</button>
+                    <button type="button" disabled>Reviews</button>
+                </nav>
+
+                <div class="account-content">
+                    <section class="account-section" aria-labelledby="details-heading">
+                        <h2 id="details-heading">Personal details</h2>
+                        <form method="POST" action="{{ url_for('user.profile') }}" class="form-stack" enctype="multipart/form-data">
+                            <input type="hidden" name="csrf_token" value="{{ session['profile_csrf_token'] }}">
+                            <div class="form-row">
+                                <div class="field">
+                                    <label for="fname">First Name</label>
+                                    <input type="text" id="fname" name="fname" value="{{ profile.Fname }}" maxlength="100" autocomplete="given-name" required>
+                                </div>
+                                <div class="field">
+                                    <label for="lname">Last Name</label>
+                                    <input type="text" id="lname" name="lname" value="{{ profile.LName }}" maxlength="100" autocomplete="family-name" required>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="email">University Email</label>
+                                <input type="email" id="email" value="{{ profile.email }}" readonly>
+                            </div>
+                            <div class="field">
+                                <label for="phone_number">Phone Number</label>
+                                <input type="tel" id="phone_number" name="phone_number" value="{{ profile.PhoneNumber or '' }}"
+                                       maxlength="30" autocomplete="tel">
+                            </div>
+                            <div class="field">
+                                <label for="profile_picture">Profile Picture</label>
+                                <input type="file" id="profile_picture" name="profile_picture"
+                                       accept="image/jpeg,image/png,image/webp" aria-describedby="picture_help">
+                                <small id="picture_help">JPEG, PNG, or WebP. Maximum 5 MB.</small>
+                                {% if profile.ProfilePicture %}
+                                    <label class="check-field" for="remove_picture">
+                                        <input type="checkbox" id="remove_picture" name="remove_picture" value="1"> Remove current picture
+                                    </label>
+                                {% endif %}
+                            </div>
+                            <button type="submit" class="market-button market-button-primary">Save Changes</button>
+                        </form>
+                    </section>
+                    <section class="account-section" aria-labelledby="password-heading">
+                        <h2 id="password-heading">Change Password</h2>
+                        <form method="POST" action="{{ url_for('user.change_password') }}" class="form-stack">
+                            <input type="hidden" name="csrf_token" value="{{ session['profile_csrf_token'] }}">
+                            <div class="field">
+                                <label for="current_password">Current Password</label>
+                                <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+                            </div>
+                            <div class="field">
+                                <label for="new_password">New Password</label>
+                                <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="6" required>
+                            </div>
+                            <div class="field">
+                                <label for="confirm_password">Confirm New Password</label>
+                                <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" minlength="6" required>
+                            </div>
+                            <button type="submit" class="market-button market-button-secondary">Change Password</button>
+                        </form>
+                    </section>
+                </div>
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block body_class %}auth-page{% endblock %}
+{% block main_class %}auth-main{% endblock %}
+
+{% block body %}
+    <div class="auth-shell">
+        <aside class="auth-brand">
+            <div class="auth-brand-copy">
+                <span class="brand-label">Zewail City</span>
+                <p class="auth-brand-name">UniMarket</p>
+                <p>Find used textbooks, lab equipment, and everyday essentials from fellow students.</p>
+            </div>
+        </aside>
+        <section class="auth-panel" aria-labelledby="auth-heading">
+            <nav class="auth-tabs" aria-label="Account access">
+                <a href="{{ url_for('auth.login') }}"{% if request.endpoint == 'auth.login' %} aria-current="page"{% endif %}>Log In</a>
+                <a href="{{ url_for('auth.register') }}"{% if request.endpoint == 'auth.register' %} aria-current="page"{% endif %}>Register</a>
+            </nav>
+            {% include 'flash_messages.html' %}
+            {% block auth_form %}{% endblock %}
+        </section>
+    </div>
+{% endblock %}

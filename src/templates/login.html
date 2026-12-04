@@ -1,42 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Campus Marketplace</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container mt-5" style="max-width: 450px;">
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
-            <h3 class="card-title text-center mb-4">Campus Marketplace Login</h3>
-
-            {% with messages = get_flashed_messages(with_categories=true) %}
-              {% if messages %}
-                {% for category, message in messages %}
-                  <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-              {% endif %}
-            {% endwith %}
-
-            <form method="POST" action="{{ url_for('auth.login') }}">
-                <div class="mb-3">
-                    <label class="form-label">University Email</label>
-                    <input type="email" name="email" class="form-control" placeholder="s-name@zewailcity.edu.eg" value="{{ email or '' }}" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Password</label>
-                    <input type="password" name="password" class="form-control" required>
-                </div>
-                <button type="submit" class="btn btn-primary w-100">Log In</button>
-            </form>
-
-            <div class="text-center mt-3">
-                <small>New here? <a href="{{ url_for('auth.register') }}">Create an account</a></small>
-            </div>
+{% extends 'auth_layout.html' %}
+{% block title %}Log In | UniMarket{% endblock %}
+{% block auth_form %}
+    <h1 id="auth-heading">Log in</h1>
+    <p class="muted auth-intro">Sign in with your university email.</p>
+    <form class="form-stack" method="POST" action="{{ url_for('auth.login') }}">
+        <div class="field">
+            <label for="login-email">University Email</label>
+            <input id="login-email" type="email" name="email" value="{{ email or '' }}"
+                   placeholder="name@zewailcity.edu.eg" autocomplete="username" required>
         </div>
-    </div>
-</div>
-</body>
-</html>
+        <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="market-button market-button-primary full-width">Log In</button>
+    </form>
+{% endblock %}

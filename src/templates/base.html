@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}UniMarket{% endblock %}</title>
+    <link href="{{ url_for('static', filename='marketplace.css') }}" rel="stylesheet">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    {% if session.get('UID') and request.blueprint != 'auth' %}
+        <header class="site-header">
+            <div class="site-width site-header-inner">
+                <a class="site-name" href="{{ url_for('home') }}">UniMarket</a>
+                <nav class="site-nav" aria-label="Main navigation">
+                    <a href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Home</a>
+                    <button type="button" disabled>Browse Items</button>
+                    <button type="button" disabled>My Offers</button>
+                    <button type="button" disabled>My Listings</button>
+                    <a href="{{ url_for('user.profile') }}"{% if request.endpoint == 'user.profile' %} aria-current="page"{% endif %}>Profile</a>
+                </nav>
+                <button class="market-button market-button-primary" type="button" disabled><span aria-hidden="true">+</span> Sell an Item</button>
+            </div>
+        </header>
+    {% endif %}
+    <main id="main-content" class="{% block main_class %}site-width page{% endblock %}">
+        {% block body %}
+            {% include 'flash_messages.html' %}
+            {% block content %}{% endblock %}
+        {% endblock %}
+    </main>
+</body>
+</html>
