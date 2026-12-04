@@ -37,6 +37,7 @@ def login():
             return render_template("login.html", email=email)
 
         # Store logged-in user details in Flask session
+        session.clear()
         session["UID"] = user["UID"]
         session["Fname"] = user["Fname"]
         session["LName"] = user["LName"]

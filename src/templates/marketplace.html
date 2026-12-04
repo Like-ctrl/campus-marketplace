@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <section class="market-hero" aria-labelledby="market-heading">
+        <div class="hero-content">
+            <h1 id="market-heading">Find what you need on campus</h1>
+            <p>Browse textbooks, lab equipment, and everyday essentials from fellow students.</p>
+            <div class="hero-search" role="search" aria-label="Marketplace search">
+                <label class="visually-hidden" for="market-search">Search items</label>
+                <input id="market-search" type="search" placeholder="Search for an item" aria-describedby="hero-search-note" disabled>
+                <button class="market-button market-button-primary" type="button" disabled>Search</button>
+            </div>
+            <p class="hero-note" id="hero-search-note">Search and filters are coming soon.</p>
+        </div>
+    </section>
+
+    <div class="category-bar" aria-label="Category filters">
+        {% for category in ['All Items', 'Textbooks', 'Lab Equipment', 'Electronics', 'Study Supplies', 'Other'] %}
+            <button type="button" class="category-pill{% if loop.first %} category-pill-selected{% endif %}" disabled>{{ category }}</button>
+        {% endfor %}
+    </div>
+
+{% endblock %}
