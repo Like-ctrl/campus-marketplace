@@ -1,7 +1,9 @@
-from flask import Flask, session, redirect, url_for, render_template
+from flask import Flask, session, redirect, url_for, render_template, request, flash
 from config import Config
 from controllers.auth_controller import auth_bp
 from controllers.user_controller import user_bp
+from controllers.item_controller import item_bp
+from models.item_model import ItemModel
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -10,6 +12,7 @@ if not app.secret_key:
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(user_bp)
+app.register_blueprint(item_bp)
 
 
 @app.route("/")
