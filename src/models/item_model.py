@@ -237,7 +237,49 @@ class ItemModel:
         item["image_urls"] = [u for u in (ItemModel.getImageUrl(r["ImageURL"]) for r in img_rows) if u]
         item["seller"] = seller_res.data[0] if (seller_res and seller_res.data) else None
         return item, None
+    
+    @staticmethod
+    def getItemsBySeller(uid: str):
+        client = get_supabase_client()
+        try:
+            items = (
+                client.table("Item")
+                .select("IID,name,description,price,quantity,status,negotiation,UID,list_year,list_month,list_day")
+                .eq("UID", uid)
+                .order("list_year", desc=True)
+                .order("list_month", desc=True)
+                .order("list_day", desc=True)
+                .order("list_hour", desc=True)
+                .order("list_minute", desc=True)
+                .execute()
+                .data
+                or []
+            )
+        except DB_ERRORS:
+            return [], "Could not load your listings."
 
+        if not items:
+            return [], None
+
+        iids = [str(row["IID"]) for row in items]
+        try:
+            img_rows = client.table("ItemImage").select("IID,ImageURL").in_("IID", iids).execute().data or []
+        except DB_ERRORS:
+            img_rows = []
+
+        first_image = {}
+        for img in img_rows:
+            key = str(img["IID"])
+            if key not in first_image:
+                first_image[key] = ItemModel.getImageUrl(img["ImageURL"])
+
+        for row in items:
+            row["IID"] = str(row["IID"])
+            row["UID"] = str(row["UID"])
+            row["thumbnail_url"] = first_image.get(row["IID"])
+
+        return items, None
+    
     @staticmethod
     def _bucket():
         return get_supabase_client().storage.from_("item-images")

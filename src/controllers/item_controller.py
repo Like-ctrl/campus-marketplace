@@ -96,3 +96,15 @@ def edit_listing(iid):
         return redirect(url_for("item.item_details", iid=iid))
 
     return render_template("edit_listing.html", item=item)
+
+
+@item_bp.route("/my-listings")
+def my_listings():
+    uid = session.get("UID")
+    if not uid:
+        return redirect(url_for("auth.login"))
+
+    items, error = ItemModel.getItemsBySeller(uid)
+    if error:
+        flash(error, "danger")
+    return render_template("my_listings.html", items=items)
