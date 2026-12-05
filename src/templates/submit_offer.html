@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Submit Offer | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="back-bar">
+        <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=item.IID) }}">&lt; Back to Item</a>
+    </div>
+
+    <div class="page-heading">
+        <h1>Submit Purchase Offer</h1>
+        <p class="muted">Suggest your price and preferred campus meetup details to the seller.</p>
+    </div>
+
+    <div class="offer-form-layout">
+        <section class="surface offer-summary-card">
+            <span class="offer-eyebrow">ITEM DETAILS</span>
+            <h2>{{ item.name }}</h2>
+            <p class="offer-listed-price">Listed price: EGP {{ "%.2f"|format(item.price) }}</p>
+            <p class="muted">Price negotiation: {{ "Allowed" if item.negotiation else "Fixed price" }}</p>
+            {% if not item.negotiation %}
+                <p class="offer-hint">The seller does not allow negotiation. Your offer must match the listed price.</p>
+            {% endif %}
+        </section>
+
+        <section class="surface offer-form-card">
+            <form class="form-stack" method="POST" action="{{ url_for('offer.submit_offer', iid=item.IID) }}">
+                <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
+
+                <div class="field">
+                    <label for="price">Your offer price (EGP)</label>
+                    <input id="price" name="price" type="number" min="0" max="99999999.99" step="0.01"
+                           value="{{ form_data.get('price', '') }}" {% if not item.negotiation %}readonly{% endif %} required>
+                    {% if not item.negotiation %}<small>Fixed by the seller at the listed price.</small>{% endif %}
+                </div>
+
+                <div class="field">
+                    <label for="meeting_datetime">Campus meeting date and time</label>
+                    <input id="meeting_datetime" name="meeting_datetime" type="datetime-local"
+                           min="{{ meeting_min }}" value="{{ form_data.get('meeting_datetime', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="location">Meeting location on campus</label>
+                    <input id="location" name="location" type="text" maxlength="500"
+                           placeholder="e.g. Main Library entrance" value="{{ form_data.get('location', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="note">Optional note</label>
+                    <textarea id="note" name="note" rows="4" maxlength="2000"
+                              placeholder="Add a message for the seller (optional)">{{ form_data.get('note', '') }}</textarea>
+                    <small>Maximum 2,000 characters.</small>
+                </div>
+
+                <div class="form-actions-end">
+                    <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=item.IID) }}">Cancel</a>
+                    <button class="market-button market-button-primary" type="submit">Submit Offer</button>
+                </div>
+            </form>
+        </section>
+    </div>
+{% endblock %}
