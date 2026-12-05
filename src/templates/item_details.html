@@ -79,7 +79,11 @@
                     <a class="market-button market-button-primary" href="{{ url_for('item.edit_listing', iid=item.IID) }}">Edit Listing</a>
                 {% else %}
                     <a class="market-button market-button-secondary" href="mailto:{{ item.seller.email if item.seller else '' }}">Message Seller</a>
-                    <button class="market-button market-button-primary" type="button" disabled>Send Offer</button>
+                    {% if item.status == 'Available' %}
+                        <a class="market-button market-button-primary" href="{{ url_for('offer.submit_offer', iid=item.IID) }}">Send Offer</a>
+                    {% else %}
+                        <button class="market-button market-button-primary" type="button" disabled>Unavailable</button>
+                    {% endif %}
                 {% endif %}
             </div>
         </div>

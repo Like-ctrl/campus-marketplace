@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Sent Offers | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="section-header-row">
+        <div class="page-heading" style="margin-bottom: 0;">
+            <h1>Sent Offers</h1>
+            <p class="muted">Offers you have sent to other students.</p>
+        </div>
+        <a class="market-button market-button-secondary" href="{{ url_for('offer.received_offers') }}">Received Offers</a>
+    </div>
+
+    {% if offers %}
+        <div class="offer-list">
+            {% for offer in offers %}
+                <article class="surface offer-card">
+                    <div class="offer-card-header">
+                        <div>
+                            <h2>{{ offer.item.name if offer.item else 'Listing no longer available' }}</h2>
+                            <p class="muted">Seller:
+                                {% if offer.seller %}{{ offer.seller.Fname }} {{ offer.seller.LName }}{% else %}Seller information unavailable{% endif %}
+                            </p>
+                        </div>
+                        <span class="offer-status offer-status-{{ offer.status|lower }}">{{ offer.status }}</span>
+                    </div>
+
+                    <div class="offer-info-grid">
+                        <div><span class="offer-info-label">Your price</span><strong>EGP {{ "%.2f"|format(offer.price) }}</strong></div>
+                        <div><span class="offer-info-label">Meeting date</span><strong>{{ offer.meeting_date_display }}</strong></div>
+                        <div><span class="offer-info-label">Meeting time</span><strong>{{ offer.meeting_time_display }}</strong></div>
+                        <div><span class="offer-info-label">Meeting location</span><strong>{{ offer.location }}</strong></div>
+                    </div>
+
+                    {% if offer.note %}
+                        <div class="offer-note"><span class="offer-info-label">Your note</span><p>{{ offer.note }}</p></div>
+                    {% endif %}
+                    {% if offer.item %}
+                        <p class="muted offer-listing-status">Listing status: {{ offer.item.status }}</p>
+                    {% endif %}
+
+                    {% if offer.status == 'Pending' and offer.item and offer.item.status == 'Available' %}
+                        <div class="offer-actions">
+                            <a class="market-button market-button-secondary" href="{{ url_for('offer.edit_offer', iid=offer.IID) }}">Edit Offer</a>
+                            <form method="POST" action="{{ url_for('offer.cancel_offer', iid=offer.IID) }}"
+                                  onsubmit="return confirm('Cancel this pending offer?');">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
+                                <button class="market-button market-button-danger" type="submit">Cancel Offer</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <section class="surface offer-empty-state">
+            <h2>You have not sent any offers yet</h2>
+            <p class="muted">Open an available listing and select Send Offer to contact its seller.</p>
+            <a class="market-button market-button-primary" href="{{ url_for('home') }}">Browse Marketplace</a>
+        </section>
+    {% endif %}
+{% endblock %}

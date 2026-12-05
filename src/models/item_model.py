@@ -159,9 +159,9 @@ class ItemModel:
         return None
 
     @staticmethod
-    def getItems(keyword: str = ""):
-        client = get_supabase_client()
+    def getItems(keyword: str = "", *, limit: int | None = None):
         try:
+            client = get_supabase_client()
             query = (
                 client.table("Item")
                 .select("IID,name,description,price,quantity,status,negotiation,UID,list_year,list_month,list_day")
@@ -171,11 +171,15 @@ class ItemModel:
                 .order("list_day", desc=True)
                 .order("list_hour", desc=True)
                 .order("list_minute", desc=True)
+                .order("list_second", desc=True)
+                .order("IID", desc=True)
             )
             kw = keyword.strip()
             if kw:
                 safe_kw = kw.replace(",", " ")
                 query = query.or_(f"name.ilike.%{safe_kw}%,description.ilike.%{safe_kw}%")
+            if limit is not None:
+                query = query.limit(limit)
             items = query.execute().data or []
         except DB_ERRORS:
             return [], "Could not load marketplace listings."
