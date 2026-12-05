@@ -22,7 +22,19 @@ app.register_blueprint(offer_bp)
 def home():
     if "UID" not in session:
         return redirect(url_for("auth.login"))
-    return render_template("marketplace.html")
+
+    keyword = request.args.get("q", "").strip()
+    show_all = request.args.get("view") == "all"
+    items, error = ItemModel.getItems(keyword, limit=None if keyword or show_all else 5)
+    if error:
+        flash(error, "danger")
+    return render_template(
+        "marketplace.html",
+        items=items,
+        keyword=keyword,
+        show_all=show_all,
+        listing_error=error,
+    )
 
 
 if __name__ == "__main__":

@@ -24,8 +24,10 @@
 
     <section aria-labelledby="recent-heading">
         <div class="section-header-row">
-            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'Recently Listed' }}</h2>
-            <a href="{{ url_for('home') }}">View All</a>
+            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'All Listings' if show_all else 'Recently Listed' }}</h2>
+            {% if not show_all %}
+                <a href="{{ url_for('home', view='all') }}">View All</a>
+            {% endif %}
         </div>
 
         {% if items %}
@@ -53,11 +55,16 @@
                     </a>
                 {% endfor %}
             </div>
-        {% else %}
+        {% elif not listing_error %}
             <div class="surface" style="padding: 36px; text-align: center;">
-                <h3>No items listed yet</h3>
-                <p class="muted" style="margin: 8px 0 16px;">Try a different search keyword or publish the first listing on campus.</p>
-                <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}">+ Sell an Item</a>
+                {% if keyword %}
+                    <h3>No matching items</h3>
+                    <p class="muted" style="margin-top: 8px;">Try a different search keyword.</p>
+                {% else %}
+                    <h3>No items listed yet</h3>
+                    <p class="muted" style="margin: 8px 0 16px;">Publish the first listing on campus.</p>
+                    <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}">+ Sell an Item</a>
+                {% endif %}
             </div>
         {% endif %}
     </section>
