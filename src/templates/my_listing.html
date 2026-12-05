@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}My Listings | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="section-header-row" style="margin-bottom: 24px;">
+        <div class="page-heading" style="margin-bottom: 0;"><h1>My Listings</h1></div>
+        <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}">+ Sell an Item</a>
+    </div>
+
+    {% if items %}
+        <div class="catalog-grid">
+            {% for item in items %}
+                <article class="surface" style="overflow: hidden; display: flex; flex-direction: column;">
+                    <a href="{{ url_for('item.item_details', iid=item.IID) }}" style="text-decoration: none; color: inherit;">
+                        {% if item.thumbnail_url %}
+                            <img class="item-card-media" src="{{ item.thumbnail_url }}" alt="{{ item.name }}">
+                        {% else %}
+                            <div class="item-card-media">No Image</div>
+                        {% endif %}
+                    </a>
+                    <div class="item-card-body" style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                        <div class="item-card-title">{{ item.name }}</div>
+                        <div class="item-card-meta">
+                            <span>EGP {{ "%.2f"|format(item.price) }}</span>
+                            <span class="rating-badge">{{ item.status }}</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 8px;">
+                            <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=item.IID) }}">Details</a>
+                            <a class="market-button market-button-primary" href="{{ url_for('item.edit_listing', iid=item.IID) }}">Edit</a>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="surface" style="padding: 36px; text-align: center;">
+            <h2>You haven't listed any items yet</h2>
+            <p class="muted" style="margin: 8px 0 16px;">Create your first listing to sell textbooks or lab gear on campus.</p>
+            <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}">+ Sell an Item</a>
+        </div>
+    {% endif %}
+{% endblock %}

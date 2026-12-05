@@ -1,0 +1,110 @@
+from secrets import compare_digest, token_urlsafe
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+
+from models.item_model import ItemModel
+
+item_bp = Blueprint("item", __name__)
+
+
+def ensure_item_csrf():
+    if "item_csrf_token" not in session:
+        session["item_csrf_token"] = token_urlsafe(32)
+
+
+def require_item_csrf():
+    token = session.get("item_csrf_token")
+    submitted = request.form.get("csrf_token", "")
+    if not token or not compare_digest(token.encode(), submitted.encode()):
+        abort(400)
+
+
+@item_bp.route("/items/new", methods=["GET", "POST"])
+def create_listing():
+    uid = session.get("UID")
+    if not uid:
+        return redirect(url_for("auth.login"))
+
+    ensure_item_csrf()
+    if request.method == "POST":
+        require_item_csrf()
+        fields = {
+            "name": request.form.get("name", ""),
+            "price": request.form.get("price", ""),
+            "quantity": request.form.get("quantity", "1"),
+            "description": request.form.get("description", ""),
+            "negotiation": request.form.get("negotiation") == "1",
+        }
+        files = request.files.getlist("images")
+        iid, error = ItemModel.addItem(uid, fields, files)
+        if error:
+            flash(error, "danger")
+            return render_template("create_listing.html", form_data=fields)
+
+        flash("Listing published!", "success")
+        return redirect(url_for("item.item_details", iid=iid))
+
+    return render_template("create_listing.html", form_data={})
+
+
+@item_bp.route("/items/<iid>")
+def item_details(iid):
+    if "UID" not in session:
+        return redirect(url_for("auth.login"))
+
+    item, error = ItemModel.getItemById(iid)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("home"))
+
+    return render_template("item_details.html", item=item)
+
+
+@item_bp.route("/items/<iid>/edit", methods=["GET", "POST"])
+def edit_listing(iid):
+    uid = session.get("UID")
+    if not uid:
+        return redirect(url_for("auth.login"))
+
+    item, error = ItemModel.getItemById(iid)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("home"))
+
+    if item["UID"] != uid:
+        flash("You can only edit your own listings.", "danger")
+        return redirect(url_for("item.item_details", iid=iid))
+
+    ensure_item_csrf()
+    if request.method == "POST":
+        require_item_csrf()
+        fields = {
+            "name": request.form.get("name", ""),
+            "price": request.form.get("price", ""),
+            "quantity": request.form.get("quantity", "1"),
+            "description": request.form.get("description", ""),
+            "negotiation": request.form.get("negotiation") == "1",
+        }
+        new_files = request.files.getlist("images")
+        err = ItemModel.updateItem(iid, uid, fields, new_files)
+        if err:
+            flash(err, "danger")
+            item.update(fields)
+            return render_template("edit_listing.html", item=item)
+
+        flash("Listing updated successfully.", "success")
+        return redirect(url_for("item.item_details", iid=iid))
+
+    return render_template("edit_listing.html", item=item)
+
+
+@item_bp.route("/my-listings")
+def my_listings():
+    uid = session.get("UID")
+    if not uid:
+        return redirect(url_for("auth.login"))
+
+    items, error = ItemModel.getItemsBySeller(uid)
+    if error:
+        flash(error, "danger")
+    return render_template("my_listings.html", items=items)

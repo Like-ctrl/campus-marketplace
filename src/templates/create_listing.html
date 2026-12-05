@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Create a New Listing | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="page-heading"><h1>Create a New Listing</h1></div>
+
+    <form method="POST" action="{{ url_for('item.create_listing') }}" enctype="multipart/form-data" class="listing-form-layout">
+        <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+
+        <div class="upload-dropzone">
+            <p class="upload-dropzone-title">UPLOAD ITEM IMAGES</p>
+            <p class="muted">Select up to 5 photos of your item</p>
+            <label for="images" class="market-button market-button-secondary" style="cursor: pointer;">Browse Files</label>
+            <input id="images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple required class="visually-hidden" onchange="updateFileList(this)">
+            <small class="muted">Maximum 5 images (JPEG, PNG, WebP · up to 5 MB each)</small>
+            <p id="selected-files-label" style="font-size: .85rem; font-weight: 700; color: var(--teal-dark); margin-top: 6px;"></p>
+        </div>
+
+        <section class="surface" style="padding: 24px;">
+            <div class="form-stack">
+                <div class="field">
+                    <label for="name">Item Name *</label>
+                    <input id="name" type="text" name="name" placeholder="Enter item name" value="{{ form_data.get('name', '') }}" maxlength="255" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="price">Price (EGP) *</label>
+                        <input id="price" type="number" name="price" step="0.01" min="0" placeholder="Enter price" value="{{ form_data.get('price', '') }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="quantity">Quantity *</label>
+                        <input id="quantity" type="number" name="quantity" min="1" placeholder="Enter quantity" value="{{ form_data.get('quantity', 1) }}" required>
+                    </div>
+                </div>
+
+                <div class="toggle-row">
+                    <span>Allow Negotiation</span>
+                    <label class="toggle-switch" aria-label="Allow Negotiation">
+                        <input type="checkbox" name="negotiation" value="1" {% if form_data.get('negotiation') %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="field">
+                    <label for="description">Description *</label>
+                    <textarea id="description" name="description" rows="4" placeholder="Tell buyers more about your item..." required>{{ form_data.get('description', '') }}</textarea>
+                </div>
+
+                <div class="form-actions-end">
+                    <a class="market-button market-button-secondary" href="{{ url_for('home') }}">Cancel</a>
+                    <button type="submit" class="market-button market-button-primary">Publish Listing</button>
+                </div>
+            </div>
+        </section>
+    </form>
+
+    <script>
+        function updateFileList(input) {
+            const label = document.getElementById("selected-files-label");
+            if (!input.files || input.files.length === 0) {
+                label.textContent = "";
+                return;
+            }
+            const names = Array.from(input.files).map(f => f.name).join(", ");
+            label.textContent = `${input.files.length} file(s) selected: ${names}`;
+        }
+    </script>
+{% endblock %}

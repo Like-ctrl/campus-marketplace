@@ -5,12 +5,14 @@
         <div class="hero-content">
             <h1 id="market-heading">Find what you need on campus</h1>
             <p>Browse textbooks, lab equipment, and everyday essentials from fellow students.</p>
-            <div class="hero-search" role="search" aria-label="Marketplace search">
+            <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}">
                 <label class="visually-hidden" for="market-search">Search items</label>
-                <input id="market-search" type="search" placeholder="Search for an item" aria-describedby="hero-search-note" disabled>
-                <button class="market-button market-button-primary" type="button" disabled>Search</button>
-            </div>
-            <p class="hero-note" id="hero-search-note">Search and filters are coming soon.</p>
+                <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
+                <button class="market-button market-button-primary" type="submit">Search</button>
+            </form>
+            {% if keyword %}
+                <p class="hero-note">Showing results for "{{ keyword }}" · <a href="{{ url_for('home') }}">Clear search</a></p>
+            {% endif %}
         </div>
     </section>
 
@@ -20,4 +22,43 @@
         {% endfor %}
     </div>
 
+    <section aria-labelledby="recent-heading">
+        <div class="section-header-row">
+            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'Recently Listed' }}</h2>
+            <a href="{{ url_for('home') }}">View All</a>
+        </div>
+
+        {% if items %}
+            <div class="catalog-grid">
+                {% for item in items %}
+                    <a class="surface item-card" href="{{ url_for('item.item_details', iid=item.IID) }}">
+                        {% if item.thumbnail_url %}
+                            <img class="item-card-media" src="{{ item.thumbnail_url }}" alt="{{ item.name }}">
+                        {% else %}
+                            <div class="item-card-media">No Image</div>
+                        {% endif %}
+                        <div class="item-card-body">
+                            <div class="item-card-title">{{ item.name }}</div>
+                            <div class="item-card-meta">
+                                <span>EGP {{ "%.2f"|format(item.price) }}</span>
+                                <span class="rating-badge">
+                                    {% if item.seller and item.seller.Urating %}
+                                        ★ {{ "%.1f"|format(item.seller.Urating) }}
+                                    {% else %}
+                                        ★ New
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="surface" style="padding: 36px; text-align: center;">
+                <h3>No items listed yet</h3>
+                <p class="muted" style="margin: 8px 0 16px;">Try a different search keyword or publish the first listing on campus.</p>
+                <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}">+ Sell an Item</a>
+            </div>
+        {% endif %}
+    </section>
 {% endblock %}

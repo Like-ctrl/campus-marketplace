@@ -16,10 +16,10 @@
                     <a href="{{ url_for('home') }}"{% if request.endpoint == 'home' %} aria-current="page"{% endif %}>Home</a>
                     <button type="button" disabled>Browse Items</button>
                     <button type="button" disabled>My Offers</button>
-                    <button type="button" disabled>My Listings</button>
+                    <a href="{{ url_for('item.my_listings') }}"{% if request.endpoint == 'item.my_listings' %} aria-current="page"{% endif %}>My Listings</a>
                     <a href="{{ url_for('user.profile') }}"{% if request.endpoint == 'user.profile' %} aria-current="page"{% endif %}>Profile</a>
                 </nav>
-                <button class="market-button market-button-primary" type="button" disabled><span aria-hidden="true">+</span> Sell an Item</button>
+                <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}"><span aria-hidden="true">+</span> Sell an Item</a>
             </div>
         </header>
     {% endif %}
