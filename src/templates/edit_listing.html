@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Edit Listing | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="page-heading"><h1>Edit Listing</h1></div>
+
+    <form method="POST" action="{{ url_for('item.edit_listing', iid=item.IID) }}" enctype="multipart/form-data" class="listing-form-layout">
+        <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+
+        <div class="upload-dropzone">
+            <p class="upload-dropzone-title">ADD MORE ITEM IMAGES</p>
+            <p class="muted">Currently {{ item.Nimages }} of 5 images uploaded</p>
+            <label for="images" class="market-button market-button-secondary" style="cursor: pointer;">Browse Files</label>
+            <input id="images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden" onchange="updateEditFileList(this)">
+            <small class="muted">Optional · JPEG, PNG, or WebP (max 5 MB each)</small>
+            <p id="edit-files-label" style="font-size: .85rem; font-weight: 700; color: var(--teal-dark); margin-top: 6px;"></p>
+        </div>
+
+        <section class="surface" style="padding: 24px;">
+            <div class="form-stack">
+                <div class="field">
+                    <label for="name">Item Name *</label>
+                    <input id="name" type="text" name="name" value="{{ item.name }}" maxlength="255" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="price">Price (EGP) *</label>
+                        <input id="price" type="number" name="price" step="0.01" min="0" value="{{ item.price }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="quantity">Quantity *</label>
+                        <input id="quantity" type="number" name="quantity" min="1" value="{{ item.quantity }}" required>
+                    </div>
+                </div>
+
+                <div class="toggle-row">
+                    <span>Allow Negotiation</span>
+                    <label class="toggle-switch" aria-label="Allow Negotiation">
+                        <input type="checkbox" name="negotiation" value="1" {% if item.negotiation %}checked{% endif %}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="field">
+                    <label for="description">Description *</label>
+                    <textarea id="description" name="description" rows="4" required>{{ item.description }}</textarea>
+                </div>
+
+                <div class="form-actions-end">
+                    <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=item.IID) }}">Cancel</a>
+                    <button type="submit" class="market-button market-button-primary">Save Changes</button>
+                </div>
+            </div>
+        </section>
+    </form>
+
+    <script>
+        function updateEditFileList(input) {
+            const label = document.getElementById("edit-files-label");
+            if (!input.files || input.files.length === 0) {
+                label.textContent = "";
+                return;
+            }
+            const names = Array.from(input.files).map(f => f.name).join(", ");
+            label.textContent = `${input.files.length} new file(s) selected: ${names}`;
+        }
+    </script>
+{% endblock %}

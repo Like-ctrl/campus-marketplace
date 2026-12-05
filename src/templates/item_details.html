@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}{{ item.name }} | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="back-bar">
+        <a class="market-button market-button-secondary" href="{{ url_for('home') }}">&lt; Back to Marketplace</a>
+    </div>
+
+    <div class="details-layout">
+        <section class="surface gallery-card" aria-label="Item image gallery">
+            {% if item.image_urls %}
+                <img id="main-item-image" class="gallery-main" src="{{ item.image_urls[0] }}" alt="{{ item.name }}">
+                {% if item.image_urls|length > 1 %}
+                    <div class="gallery-thumbs">
+                        {% for img_url in item.image_urls %}
+                            <button type="button"
+                                    class="gallery-thumb{% if loop.first %} active{% endif %}"
+                                    onclick="selectGalleryImage(this, '{{ img_url }}')"
+                                    aria-label="View image {{ loop.index }}">
+                                <img src="{{ img_url }}" alt="{{ item.name }} thumbnail {{ loop.index }}">
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="gallery-main">No Image Available</div>
+            {% endif %}
+        </section>
+
+        <div class="details-stack">
+            <section class="surface detail-box">
+                <h1>{{ item.name }}</h1>
+            </section>
+
+            <section class="surface detail-box detail-meta-strip">
+                <span class="detail-price">EGP {{ "%.2f"|format(item.price) }}</span>
+                <span class="muted">|</span>
+                <span class="rating-badge">
+                    {% if item.seller and item.seller.Urating %}
+                        ★ {{ "%.1f"|format(item.seller.Urating) }} Rating
+                    {% else %}
+                        ★ No ratings yet
+                    {% endif %}
+                </span>
+                <span class="muted">|</span>
+                <span>{{ item.status }}</span>
+            </section>
+
+            <section class="surface detail-box" style="display: grid; gap: 10px;">
+                <p style="white-space: pre-line;">{{ item.description }}</p>
+                <p class="muted" style="font-size: .9rem;">
+                    <strong>Quantity:</strong> {{ item.quantity }} &nbsp;|&nbsp;
+                    <strong>Negotiation:</strong> {{ "Allowed" if item.negotiation else "Fixed Price" }}
+                </p>
+            </section>
+
+            {% if item.seller %}
+                <section class="surface detail-box seller-mini" aria-label="Seller information">
+                    <span class="avatar seller-mini-avatar" aria-hidden="true">
+                        {{ item.seller.Fname[:1] }}{{ item.seller.LName[:1] }}
+                    </span>
+                    <div>
+                        <p style="font-weight: 750;">{{ item.seller.Fname }} {{ item.seller.LName }}</p>
+                        <p class="muted" style="font-size: .86rem;">
+                            {{ item.seller.email }} ·
+                            {% if item.seller.Urating %}
+                                Seller rating: ★ {{ "%.1f"|format(item.seller.Urating) }}
+                            {% else %}
+                                Seller rating: —
+                            {% endif %}
+                        </p>
+                    </div>
+                </section>
+            {% endif %}
+
+            <div class="detail-actions">
+                {% if session.get("UID") == item.UID %}
+                    <a class="market-button market-button-secondary" href="{{ url_for('home') }}">Back to Listings</a>
+                    <a class="market-button market-button-primary" href="{{ url_for('item.edit_listing', iid=item.IID) }}">Edit Listing</a>
+                {% else %}
+                    <a class="market-button market-button-secondary" href="mailto:{{ item.seller.email if item.seller else '' }}">Message Seller</a>
+                    <button class="market-button market-button-primary" type="button" disabled>Send Offer</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectGalleryImage(btn, url) {
+            document.getElementById("main-item-image").src = url;
+            document.querySelectorAll(".gallery-thumb").forEach(el => el.classList.remove("active"));
+            btn.classList.add("active");
+        }
+    </script>
+{% endblock %}
