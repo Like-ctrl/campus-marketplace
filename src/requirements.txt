@@ -3,3 +3,4 @@ Pillow==13.0.0
 supabase==2.34.1
 python-dotenv==1.0.1
 Werkzeug==3.0.3
+tzdata==2026.1
