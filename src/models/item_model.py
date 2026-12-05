@@ -230,7 +230,7 @@ class ItemModel:
             img_rows = client.table("ItemImage").select("ImageURL").eq("IID", iid).execute().data or []
             seller_res = (
                 client.table("User")
-                .select("UID,Fname,LName,email,Urating")
+                .select("UID,Fname,LName,Urating")
                 .eq("UID", item["UID"])
                 .limit(1)
                 .execute()

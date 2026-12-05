@@ -374,6 +374,7 @@ button, input, textarea { font: inherit; }
 .seller-mini { display: flex; align-items: center; gap: 12px; }
 .seller-mini-avatar { width: 46px; height: 46px; font-size: 1rem; flex-shrink: 0; }
 .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.detail-actions > :only-child { grid-column: 1 / -1; }
 
 /* Figure 4.11: Create Listing Split Layout */
 .listing-form-layout {
