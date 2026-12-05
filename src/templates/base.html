@@ -19,7 +19,7 @@
                     <button type="button" disabled>My Listings</button>
                     <a href="{{ url_for('user.profile') }}"{% if request.endpoint == 'user.profile' %} aria-current="page"{% endif %}>Profile</a>
                 </nav>
-                <button class="market-button market-button-primary" type="button" disabled><span aria-hidden="true">+</span> Sell an Item</button>
+                <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}"><span aria-hidden="true">+</span> Sell an Item</a>
             </div>
         </header>
     {% endif %}
