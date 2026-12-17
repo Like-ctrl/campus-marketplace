@@ -92,4 +92,35 @@
             </div>
         {% endif %}
     </section>
+
+    <section id="seller-reviews" aria-labelledby="seller-reviews-heading" style="margin-top: 32px;">
+        <div class="section-header-row">
+            <div>
+                <h2 id="seller-reviews-heading">Seller reviews ({{ reviews|length }})</h2>
+                <p class="muted">Feedback from buyers who completed transactions with {{ profile.Fname }}.</p>
+            </div>
+        </div>
+
+        {% if reviews %}
+            <div style="display: grid; gap: 12px;">
+                {% for rev in reviews %}
+                    <article class="surface" style="padding: 16px 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                            <strong>{{ rev.reviewer_name }}</strong>
+                            <span style="font-weight: 700; color: var(--teal-dark);">★ {{ rev.Irating }} / 5</span>
+                        </div>
+                        <p class="muted" style="font-size: .85rem; margin-top: 2px;">Item: {{ rev.item_name }}</p>
+                        {% if rev.comment %}
+                            <p style="margin-top: 8px; white-space: pre-line;">{{ rev.comment }}</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="surface offer-empty-state">
+                <h2>No reviews yet</h2>
+                <p class="muted">Reviews from buyers will appear here after completed transactions.</p>
+            </div>
+        {% endif %}
+    </section>
 {% endblock %}

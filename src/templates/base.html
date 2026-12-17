@@ -18,6 +18,7 @@
                    <a href="{{ url_for('offer.sent_offers') }}"{% if request.blueprint == 'offer' %} aria-current="page"{% endif %}>My Offers</a>
                     <a href="{{ url_for('item.my_listings') }}"{% if request.endpoint == 'item.my_listings' %} aria-current="page"{% endif %}>My Listings</a>
                     <a href="{{ url_for('user.profile') }}"{% if request.endpoint == 'user.profile' %} aria-current="page"{% endif %}>Profile</a>
+                    <a href="{{ url_for('review.transaction_history') }}">History</a>
                 </nav>
                 <div class="site-header-actions">
                     <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}"><span aria-hidden="true">+</span> Sell an Item</a>

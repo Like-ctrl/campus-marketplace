@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 
 from models.item_model import ITEM_CATEGORIES, ITEM_CONDITIONS, ItemModel
 from models.user_model import MAX_PICTURE_BYTES, UserModel
+from models.review_model import ReviewModel
 
 user_bp = Blueprint("user", __name__)
 
@@ -46,6 +47,8 @@ def public_profile(uid):
     if count >= 1000:
         has_more = False
 
+    reviews, _ = ReviewModel.getReviewsBySeller(uid)
+
     return render_template(
         "public_profile.html",
         profile=profile,
@@ -58,6 +61,7 @@ def public_profile(uid):
         selected_categories=categories,
         selected_conditions=conditions,
         sort=sort,
+        reviews=reviews,
     )
 
 
