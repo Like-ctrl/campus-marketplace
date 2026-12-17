@@ -184,7 +184,7 @@ body.modal-open { overflow: hidden; }
 .account-section h2 { font-size: 1.3rem; font-weight: 750; margin-bottom: 15px; }
 
 .tab-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px 12px; padding-inline: 18px; border-bottom: 1px solid var(--line); }
-.tab-list span, .tab-list button {
+.tab-list span, .tab-list button, .tab-list a {
     display: flex;
     align-items: center;
     min-height: 54px;
@@ -197,6 +197,7 @@ body.modal-open { overflow: hidden; }
     font-weight: 700;
     text-decoration: none;
 }
+.tab-list a:hover { color: var(--teal-dark); }
 .tab-list [aria-current="page"] { color: var(--teal-dark); border-bottom-color: var(--teal); }
 
 .profile-layout { display: grid; grid-template-columns: minmax(210px, 265px) minmax(0, 1fr); align-items: start; gap: 20px; }
@@ -318,11 +319,9 @@ body.modal-open { overflow: hidden; }
     .category-bar { gap: 6px; padding-bottom: 24px; }
     .account-content { padding: 16px; }
     .tab-list { padding-inline: 10px; }
-    .tab-list span, .tab-list button { min-height: 43px; font-size: .82rem; }
+    .tab-list span, .tab-list button, .tab-list a { min-height: 43px; font-size: .82rem; }
     .form-row { grid-template-columns: 1fr; }
 }
-
- 
 
 .section-header-row {
     display: flex;
@@ -532,4 +531,21 @@ body.modal-open { overflow: hidden; }
     .offer-summary-card, .offer-form-card { padding: 18px; }
     .offer-actions { display: grid; grid-template-columns: 1fr; }
     .offer-actions > *, .offer-actions button { width: 100%; }
+}
+
+/* Profile tab switching animation */
+.profile-tab-btn {
+    cursor: pointer;
+}
+.profile-tab-btn:hover {
+    color: var(--teal-dark);
+}
+.profile-tab-panel {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .22s ease, transform .22s ease;
+}
+.profile-tab-panel.is-active {
+    opacity: 1;
+    transform: translateY(0);
 }

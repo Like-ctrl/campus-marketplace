@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Purchase &amp; Sales History | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="page-heading">
+        <h1>Purchase &amp; Sales History</h1>
+    </div>
+
+    <div style="display: grid; gap: 24px;">
+        <!-- Purchases Section -->
+        <section class="surface" style="padding: 24px;">
+            <h2 style="margin-bottom: 14px;">Purchases</h2>
+            {% if purchases %}
+                <div style="display: grid; gap: 12px;">
+                    {% for tx in purchases %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;">
+                            <div>
+                                <p style="font-weight: 750;">{{ tx.item_name }}</p>
+                                <p class="muted" style="font-size: .88rem;">
+                                    Seller: {{ tx.other_party }} · Agreed Price: <strong>EGP {{ "%.2f"|format(tx.agreed_price) }}</strong> · Meetup: {{ tx.date_display }} at {{ tx.location }}
+                                </p>
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <span class="rating-badge">{{ tx.status }}</span>
+                                <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=tx.IID) }}">View Item</a>
+                                {% if tx.has_reviewed %}
+                                    <span class="muted" style="font-size: .85rem; font-weight: 700;">Reviewed ✓</span>
+                                {% else %}
+                                    <a class="market-button market-button-primary" href="{{ url_for('review.submit_review', iid=tx.IID) }}">Rate Seller</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">No completed purchases yet.</p>
+            {% endif %}
+        </section>
+
+        <!-- Sales Section -->
+        <section class="surface" style="padding: 24px;">
+            <h2 style="margin-bottom: 14px;">Sales</h2>
+            {% if sales %}
+                <div style="display: grid; gap: 12px;">
+                    {% for tx in sales %}
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;">
+                            <div>
+                                <p style="font-weight: 750;">{{ tx.item_name }}</p>
+                                <p class="muted" style="font-size: .88rem;">
+                                    Buyer: {{ tx.other_party }} · Agreed Price: <strong>EGP {{ "%.2f"|format(tx.agreed_price) }}</strong> · Meetup: {{ tx.date_display }} at {{ tx.location }}
+                                </p>
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <span class="rating-badge">{{ tx.status }}</span>
+                                <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=tx.IID) }}">View Item</a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">No completed sales yet.</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

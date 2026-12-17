@@ -50,9 +50,14 @@
                     {% if offer.note %}
                         <div class="offer-note"><span class="offer-info-label">Latest note</span><p>{{ offer.note }}</p></div>
                     {% endif %}
-                    {% if offer.item %}
-                        <p class="muted offer-listing-status">Listing status: {{ offer.item.status }}</p>
-                    {% endif %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        {% if offer.item %}
+                            <p class="muted offer-listing-status" style="margin: 0;">Listing status: {{ offer.item.status }}</p>
+                        {% endif %}
+                        {% if offer.status in ('Accepted', 'Completed') %}
+                            <a class="market-button market-button-primary" href="{{ url_for('review.submit_review', iid=offer.IID) }}">Rate Seller</a>
+                        {% endif %}
+                    </div>
 
                     {% if offer.status in ['Pending', 'Counteroffered'] and offer.sent_by_current %}
                         {% if offer.status == 'Pending' %}

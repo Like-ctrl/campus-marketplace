@@ -4,6 +4,7 @@ from controllers.auth_controller import auth_bp
 from controllers.user_controller import user_bp
 from controllers.item_controller import item_bp
 from controllers.offer_controller import offer_bp
+from controllers.review_controller import review_bp
 from models.item_model import ITEM_CATEGORIES, ItemModel
 
 
@@ -16,6 +17,7 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(user_bp)
 app.register_blueprint(item_bp)
 app.register_blueprint(offer_bp)
+app.register_blueprint(review_bp)
 
 
 @app.route("/")
