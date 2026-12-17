@@ -32,10 +32,10 @@
     {% endif %}
 
     <div class="category-bar" aria-label="Category filters">
-        <a href="{{ url_for('home', q=keyword or None, sort=sort) }}"
+        <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None, sort=sort) }}"
            class="category-pill{% if not selected_categories %} category-pill-selected{% endif %}">All Items</a>
         {% for category in categories %}
-            <a href="{{ url_for('home', q=keyword or None, category=category, sort=sort) }}"
+            <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None, category=category, sort=sort) }}"
                class="category-pill{% if category in selected_categories %} category-pill-selected{% endif %}">{{ category }}</a>
         {% endfor %}
     </div>
@@ -43,6 +43,7 @@
     <details class="catalog-filter-panel"{% if selected_categories or selected_conditions or sort != 'newest' %} open{% endif %}>
         <summary>Filters &amp; Sort</summary>
         <form class="catalog-filter-form" method="GET" action="{{ url_for('home') }}">
+            {% if show_all %}<input type="hidden" name="view" value="all">{% endif %}
             {% if keyword %}<input type="hidden" name="q" value="{{ keyword }}">{% endif %}
 
             <fieldset class="filter-group">
@@ -83,7 +84,7 @@
 
             <div class="filter-actions">
                 <button type="submit" class="market-button market-button-primary">Apply Filters</button>
-                <a href="{{ url_for('home', q=keyword or None) }}" class="market-button market-button-secondary">Reset</a>
+                <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None) }}" class="market-button market-button-secondary">Reset</a>
             </div>
         </form>
     </details>
