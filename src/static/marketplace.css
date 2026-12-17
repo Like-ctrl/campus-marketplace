@@ -21,7 +21,7 @@ body {
 }
 a { color: var(--teal-dark); }
 a:hover { color: var(--teal); }
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
     outline: 3px solid #18a5c6;
     outline-offset: 3px;
 }
@@ -156,7 +156,7 @@ body.modal-open { overflow: hidden; }
 }
 .hero-search input { flex: 1; min-width: 0; padding: 8px 10px; border: 0; border-radius: 6px; background: white; }
 .market-hero .hero-note { margin-top: 8px; font-size: .82rem; }
-.category-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 20px 32px; }
+.category-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 20px 24px; }
 .category-pill {
     display: inline-flex;
     align-items: center;
@@ -171,16 +171,68 @@ body.modal-open { overflow: hidden; }
 }
 .category-pill:hover { border-color: #9fc3ce; color: var(--teal-dark); }
 .category-pill-selected { background: var(--teal-light); color: var(--teal-dark); }
-.catalog-filter-panel { margin: 0 0 24px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: white; }
-.catalog-filter-panel > summary { color: var(--teal-dark); font-weight: 750; cursor: pointer; }
-.catalog-filter-form { display: grid; grid-template-columns: 1fr 1fr minmax(170px, .6fr); align-items: start; gap: 18px; padding-top: 18px; }
-.filter-group { min-width: 0; margin: 0; padding: 0; border: 0; }
-.filter-group legend { margin-bottom: 8px; font-size: .88rem; font-weight: 750; }
-.filter-options { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-.filter-options label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .87rem; }
-.filter-options input { accent-color: var(--teal); }
-.catalog-sort-field { align-self: center; }
-.filter-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Catalog Filters & Sort Panel */
+.catalog-filter-panel {
+    margin: 0 0 24px;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+}
+.catalog-filter-panel > summary {
+    color: var(--teal-dark);
+    font-weight: 750;
+    cursor: pointer;
+    list-style-position: inside;
+}
+.catalog-filter-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr minmax(170px, .6fr);
+    align-items: start;
+    gap: 18px;
+    padding-top: 18px;
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+}
+.filter-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.filter-group legend {
+    margin-bottom: 8px;
+    font-size: .88rem;
+    font-weight: 750;
+    color: var(--ink);
+}
+.filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+.filter-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: .87rem;
+    cursor: pointer;
+}
+.filter-options input {
+    accent-color: var(--teal);
+}
+.catalog-sort-field {
+    align-self: start;
+}
+.filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .account-section h2 { font-size: 1.3rem; font-weight: 750; margin-bottom: 15px; }
 
 .tab-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px 12px; padding-inline: 18px; border-bottom: 1px solid var(--line); }
@@ -525,12 +577,6 @@ body.modal-open { overflow: hidden; }
 }
 @media (max-width: 520px) {
     .catalog-grid, .detail-actions { grid-template-columns: 1fr; }
-    .offer-card { padding: 16px; }
-    .offer-card-header { flex-direction: column; gap: 10px; }
-    .offer-info-grid { grid-template-columns: 1fr; }
-    .offer-summary-card, .offer-form-card { padding: 18px; }
-    .offer-actions { display: grid; grid-template-columns: 1fr; }
-    .offer-actions > *, .offer-actions button { width: 100%; }
 }
 
 /* Profile tab switching animation */

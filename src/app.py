@@ -26,23 +26,19 @@ def home():
         return redirect(url_for("auth.login"))
 
     keyword = request.args.get("q", "").strip()
-    selected_category = next(
-        (value for value in request.args.getlist("category") if value in ITEM_CATEGORIES),
-        None,
-    )
-    categories = [selected_category] if selected_category else []
-    sort = "newest"
-    limit = None if keyword or categories else 5
-    if keyword:
-        listing_heading = "Search Results"
-    elif selected_category:
-        listing_heading = f"Recently Listed in {categories[0]}"
-    else:
-        listing_heading = "Recently Listed"
+    show_all = request.args.get("view") == "all"
+    categories = [c for c in request.args.getlist("category") if c in ITEM_CATEGORIES]
+    conditions = [c for c in request.args.getlist("condition") if c in ITEM_CONDITIONS]
+    sort = request.args.get("sort", "newest")
+    if sort not in ("newest", "oldest", "price_asc", "price_desc"):
+        sort = "newest"
+
+    has_filters = bool(keyword or show_all or categories or conditions or sort != "newest")
     items, error = ItemModel.getItems(
         keyword,
-        limit=limit,
+        limit=None if has_filters else 5,
         categories=categories,
+        conditions=conditions,
         sort=sort,
     )
     if error:
@@ -53,8 +49,10 @@ def home():
         keyword=keyword,
         listing_error=error,
         categories=ITEM_CATEGORIES,
+        conditions=ITEM_CONDITIONS,
         selected_categories=categories,
-        listing_heading=listing_heading,
+        selected_conditions=conditions,
+        sort=sort,
     )
 
 

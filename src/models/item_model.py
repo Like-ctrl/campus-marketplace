@@ -25,6 +25,19 @@ IMAGE_TYPES = {
     "PNG": ("png", "image/png"),
     "WEBP": ("webp", "image/webp"),
 }
+ITEM_CATEGORIES = [
+    "Textbooks",
+    "Lab Equipment",
+    "Electronics",
+    "Study Supplies",
+    "Other",
+]
+ITEM_CONDITIONS = [
+    "New",
+    "Like New",
+    "Good",
+    "Fair",
+]
 DB_ERRORS = (APIError, RequestError, SupabaseConfigurationError)
 STORAGE_ERRORS = (StorageException, RequestError, SupabaseConfigurationError)
 
@@ -318,33 +331,48 @@ class ItemModel:
             client = get_supabase_client()
             query = (
                 client.table("Item")
-                .select("IID,name,description,category,condition,price,quantity,status,negotiation,UID,list_year,list_month,list_day")
+                .select(
+                    "IID,name,description,price,quantity,status,negotiation,UID,"
+                    "category,condition,list_year,list_month,list_day"
+                )
                 .eq("status", "Available")
             )
-            if categories:
-                query = query.in_("category", categories)
-            if conditions:
-                query = query.in_("condition", conditions)
 
             kw = keyword.strip()
             if kw:
                 safe_kw = kw.replace(",", " ")
                 query = query.or_(f"name.ilike.%{safe_kw}%,description.ilike.%{safe_kw}%")
 
-            if sort in ("price_asc", "price_desc"):
-                query = query.order("price", desc=sort == "price_desc")
-                date_desc = True
+            if categories:
+                query = query.in_("category", categories)
+            if conditions:
+                query = query.in_("condition", conditions)
+
+            if sort == "price_asc":
+                query = query.order("price", desc=False)
+            elif sort == "price_desc":
+                query = query.order("price", desc=True)
+            elif sort == "oldest":
+                query = (
+                    query.order("list_year", desc=False)
+                    .order("list_month", desc=False)
+                    .order("list_day", desc=False)
+                    .order("list_hour", desc=False)
+                    .order("list_minute", desc=False)
+                    .order("list_second", desc=False)
+                    .order("IID", desc=False)
+                )
             else:
-                date_desc = sort != "oldest"
-            query = (
-                query.order("list_year", desc=date_desc)
-                .order("list_month", desc=date_desc)
-                .order("list_day", desc=date_desc)
-                .order("list_hour", desc=date_desc)
-                .order("list_minute", desc=date_desc)
-                .order("list_second", desc=date_desc)
-                .order("IID", desc=date_desc)
-            )
+                query = (
+                    query.order("list_year", desc=True)
+                    .order("list_month", desc=True)
+                    .order("list_day", desc=True)
+                    .order("list_hour", desc=True)
+                    .order("list_minute", desc=True)
+                    .order("list_second", desc=True)
+                    .order("IID", desc=True)
+                )
+
             if limit is not None:
                 query = query.limit(limit)
             items = query.execute().data or []

@@ -1,34 +1,101 @@
 {% extends 'base.html' %}
 
 {% block content %}
-    <section class="market-hero" aria-labelledby="market-heading">
-        <div class="hero-content">
-            <h1 id="market-heading">Find what you need on campus</h1>
-            <p>Browse textbooks, lab equipment, and everyday essentials from fellow students.</p>
-            <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}">
+    {% if not show_all %}
+        <section class="market-hero" aria-labelledby="market-heading">
+            <div class="hero-content">
+                <h1 id="market-heading">Find what you need on campus</h1>
+                <p>Browse textbooks, lab equipment, and everyday essentials from fellow students.</p>
+                <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}">
+                    <label class="visually-hidden" for="market-search">Search items</label>
+                    <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
+                    <button class="market-button market-button-primary" type="submit">Search</button>
+                </form>
+                {% if keyword %}
+                    <p class="hero-note">Showing results for "{{ keyword }}" · <a href="{{ url_for('home') }}">Clear search</a></p>
+                {% endif %}
+            </div>
+        </section>
+    {% else %}
+        <div class="section-header-row" style="margin-bottom: 18px; flex-wrap: wrap;">
+            <div class="page-heading" style="margin-bottom: 0;">
+                <h1>Browse Items</h1>
+                <p class="muted">All available listings on campus.</p>
+            </div>
+            <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}" style="margin: 0; max-width: 380px; width: 100%;">
+                <input type="hidden" name="view" value="all">
                 <label class="visually-hidden" for="market-search">Search items</label>
                 <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
                 {% for category in selected_categories %}<input type="hidden" name="category" value="{{ category }}">{% endfor %}
                 <button class="market-button market-button-primary" type="submit">Search</button>
             </form>
-            {% if keyword %}
-                <p class="hero-note">Showing results for "{{ keyword }}" · <a href="{{ url_for('home') }}">Clear search</a></p>
-            {% endif %}
         </div>
-    </section>
+    {% endif %}
 
-    <div class="category-bar" aria-label="Browse by category">
-        <a class="category-pill{% if not selected_categories %} category-pill-selected{% endif %}"
-           href="{{ url_for('home', q=keyword or None) }}#catalog-listings">All Items</a>
+    <div class="category-bar" aria-label="Category filters">
+        <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None, sort=sort) }}"
+           class="category-pill{% if not selected_categories %} category-pill-selected{% endif %}">All Items</a>
         {% for category in categories %}
-            <a class="category-pill{% if category in selected_categories %} category-pill-selected{% endif %}"
-               href="{{ url_for('home', q=keyword or None, category=category) }}#catalog-listings">{{ category }}</a>
+            <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None, category=category, sort=sort) }}"
+               class="category-pill{% if category in selected_categories %} category-pill-selected{% endif %}">{{ category }}</a>
         {% endfor %}
     </div>
 
-    <section id="catalog-listings" aria-labelledby="recent-heading">
+    <details class="catalog-filter-panel"{% if selected_categories or selected_conditions or sort != 'newest' %} open{% endif %}>
+        <summary>Filters &amp; Sort</summary>
+        <form class="catalog-filter-form" method="GET" action="{{ url_for('home') }}">
+            {% if show_all %}<input type="hidden" name="view" value="all">{% endif %}
+            {% if keyword %}<input type="hidden" name="q" value="{{ keyword }}">{% endif %}
+
+            <fieldset class="filter-group">
+                <legend>Category</legend>
+                <div class="filter-options">
+                    {% for category in categories %}
+                        <label>
+                            <input type="checkbox" name="category" value="{{ category }}"
+                                   {% if category in selected_categories %}checked{% endif %}>
+                            {{ category }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+                <legend>Condition</legend>
+                <div class="filter-options">
+                    {% for condition in conditions %}
+                        <label>
+                            <input type="checkbox" name="condition" value="{{ condition }}"
+                                   {% if condition in selected_conditions %}checked{% endif %}>
+                            {{ condition }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="field catalog-sort-field">
+                <label for="catalog-sort">Sort by</label>
+                <select id="catalog-sort" name="sort">
+                    <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+                    <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Oldest first</option>
+                    <option value="price_asc"{% if sort == 'price_asc' %} selected{% endif %}>Price: Low to High</option>
+                    <option value="price_desc"{% if sort == 'price_desc' %} selected{% endif %}>Price: High to Low</option>
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="market-button market-button-primary">Apply Filters</button>
+                <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None) }}" class="market-button market-button-secondary">Reset</a>
+            </div>
+        </form>
+    </details>
+
+    <section aria-labelledby="recent-heading">
         <div class="section-header-row">
-            <h2 id="recent-heading">{{ listing_heading }}</h2>
+            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'Filtered Listings' if selected_categories or selected_conditions or sort != 'newest' else 'All Listings' if show_all else 'Recently Listed' }}</h2>
+            {% if not show_all %}
+                <a href="{{ url_for('home', view='all') }}">View All</a>
+            {% endif %}
         </div>
 
         {% if items %}
@@ -59,9 +126,9 @@
             </div>
         {% elif not listing_error %}
             <div class="surface" style="padding: 36px; text-align: center;">
-                {% if keyword or selected_categories %}
+                {% if keyword or selected_categories or selected_conditions %}
                     <h3>No matching items</h3>
-                    <p class="muted" style="margin-top: 8px;">Try changing your search or filters.</p>
+                    <p class="muted" style="margin-top: 8px;">Try a different search keyword or clear your filters.</p>
                 {% else %}
                     <h3>No items listed yet</h3>
                     <p class="muted" style="margin: 8px 0 16px;">Publish the first listing on campus.</p>
