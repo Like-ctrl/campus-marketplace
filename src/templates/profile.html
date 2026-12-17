@@ -28,8 +28,8 @@
             <section class="surface profile-panel" aria-label="Profile">
                 <nav class="tab-list" aria-label="Profile sections">
                     <span aria-current="page">Account Settings</span>
-                    <button type="button" disabled>Purchase History</button>
-                    <button type="button" disabled>Reviews</button>
+                    <a href="{{ url_for('review.transaction_history') }}">Purchase History</a>
+                    <a href="{{ url_for('user.public_profile', uid=profile.UID) }}#seller-reviews">Reviews</a>
                 </nav>
 
                 <div class="account-content">
