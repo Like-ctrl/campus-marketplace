@@ -4,7 +4,7 @@ from controllers.auth_controller import auth_bp
 from controllers.user_controller import user_bp
 from controllers.item_controller import item_bp
 from controllers.offer_controller import offer_bp
-from models.item_model import ItemModel
+from models.item_model import ITEM_CATEGORIES, ITEM_CONDITIONS, ItemModel
 
 
 app = Flask(__name__)
@@ -25,7 +25,20 @@ def home():
 
     keyword = request.args.get("q", "").strip()
     show_all = request.args.get("view") == "all"
-    items, error = ItemModel.getItems(keyword, limit=None if keyword or show_all else 5)
+    categories = [c for c in request.args.getlist("category") if c in ITEM_CATEGORIES]
+    conditions = [c for c in request.args.getlist("condition") if c in ITEM_CONDITIONS]
+    sort = request.args.get("sort", "newest")
+    if sort not in ("newest", "oldest", "price_asc", "price_desc"):
+        sort = "newest"
+
+    has_filters = bool(keyword or show_all or categories or conditions or sort != "newest")
+    items, error = ItemModel.getItems(
+        keyword,
+        limit=None if has_filters else 5,
+        categories=categories,
+        conditions=conditions,
+        sort=sort,
+    )
     if error:
         flash(error, "danger")
     return render_template(
@@ -34,6 +47,11 @@ def home():
         keyword=keyword,
         show_all=show_all,
         listing_error=error,
+        categories=ITEM_CATEGORIES,
+        conditions=ITEM_CONDITIONS,
+        selected_categories=categories,
+        selected_conditions=conditions,
+        sort=sort,
     )
 
 

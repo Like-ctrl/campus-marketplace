@@ -17,14 +17,65 @@
     </section>
 
     <div class="category-bar" aria-label="Category filters">
-        {% for category in ['All Items', 'Textbooks', 'Lab Equipment', 'Electronics', 'Study Supplies', 'Other'] %}
-            <button type="button" class="category-pill{% if loop.first %} category-pill-selected{% endif %}" disabled>{{ category }}</button>
+        <a href="{{ url_for('home', q=keyword or None, sort=sort) }}"
+           class="category-pill{% if not selected_categories %} category-pill-selected{% endif %}">All Items</a>
+        {% for category in categories %}
+            <a href="{{ url_for('home', q=keyword or None, category=category, sort=sort) }}"
+               class="category-pill{% if category in selected_categories %} category-pill-selected{% endif %}">{{ category }}</a>
         {% endfor %}
     </div>
 
+    <details class="catalog-filter-panel"{% if selected_categories or selected_conditions or sort != 'newest' %} open{% endif %}>
+        <summary>Filters &amp; Sort</summary>
+        <form class="catalog-filter-form" method="GET" action="{{ url_for('home') }}">
+            {% if keyword %}<input type="hidden" name="q" value="{{ keyword }}">{% endif %}
+
+            <fieldset class="filter-group">
+                <legend>Category</legend>
+                <div class="filter-options">
+                    {% for category in categories %}
+                        <label>
+                            <input type="checkbox" name="category" value="{{ category }}"
+                                   {% if category in selected_categories %}checked{% endif %}>
+                            {{ category }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+                <legend>Condition</legend>
+                <div class="filter-options">
+                    {% for condition in conditions %}
+                        <label>
+                            <input type="checkbox" name="condition" value="{{ condition }}"
+                                   {% if condition in selected_conditions %}checked{% endif %}>
+                            {{ condition }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="field catalog-sort-field">
+                <label for="catalog-sort">Sort by</label>
+                <select id="catalog-sort" name="sort">
+                    <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+                    <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Oldest first</option>
+                    <option value="price_asc"{% if sort == 'price_asc' %} selected{% endif %}>Price: Low to High</option>
+                    <option value="price_desc"{% if sort == 'price_desc' %} selected{% endif %}>Price: High to Low</option>
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="market-button market-button-primary">Apply Filters</button>
+                <a href="{{ url_for('home', q=keyword or None) }}" class="market-button market-button-secondary">Reset</a>
+            </div>
+        </form>
+    </details>
+
     <section aria-labelledby="recent-heading">
         <div class="section-header-row">
-            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'All Listings' if show_all else 'Recently Listed' }}</h2>
+            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'Filtered Listings' if selected_categories or selected_conditions or sort != 'newest' else 'All Listings' if show_all else 'Recently Listed' }}</h2>
             {% if not show_all %}
                 <a href="{{ url_for('home', view='all') }}">View All</a>
             {% endif %}
@@ -57,9 +108,9 @@
             </div>
         {% elif not listing_error %}
             <div class="surface" style="padding: 36px; text-align: center;">
-                {% if keyword %}
+                {% if keyword or selected_categories or selected_conditions %}
                     <h3>No matching items</h3>
-                    <p class="muted" style="margin-top: 8px;">Try a different search keyword.</p>
+                    <p class="muted" style="margin-top: 8px;">Try a different search keyword or clear your filters.</p>
                 {% else %}
                     <h3>No items listed yet</h3>
                     <p class="muted" style="margin: 8px 0 16px;">Publish the first listing on campus.</p>
