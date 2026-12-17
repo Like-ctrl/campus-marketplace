@@ -532,3 +532,20 @@ body.modal-open { overflow: hidden; }
     .offer-actions { display: grid; grid-template-columns: 1fr; }
     .offer-actions > *, .offer-actions button { width: 100%; }
 }
+
+/* Profile tab switching animation */
+.profile-tab-btn {
+    cursor: pointer;
+}
+.profile-tab-btn:hover {
+    color: var(--teal-dark);
+}
+.profile-tab-panel {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .22s ease, transform .22s ease;
+}
+.profile-tab-panel.is-active {
+    opacity: 1;
+    transform: translateY(0);
+}

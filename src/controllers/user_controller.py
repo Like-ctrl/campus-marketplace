@@ -108,10 +108,14 @@ def profile():
     if "profile_csrf_token" not in session:
         session["profile_csrf_token"] = token_urlsafe(32)
 
+    purchases, sales, _ = ReviewModel.getTransactionHistory(uid)
+
     return render_template(
         "profile.html",
         profile=user,
         picture_url=UserModel.getProfilePictureUrl(saved_picture),
+        purchases=purchases,
+        sales=sales,
     )
 
 
