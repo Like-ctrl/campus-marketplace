@@ -4,7 +4,7 @@ from controllers.auth_controller import auth_bp
 from controllers.user_controller import user_bp
 from controllers.item_controller import item_bp
 from controllers.offer_controller import offer_bp
-from models.item_model import ItemModel
+from models.item_model import ITEM_CATEGORIES, ItemModel
 
 
 app = Flask(__name__)
@@ -24,16 +24,35 @@ def home():
         return redirect(url_for("auth.login"))
 
     keyword = request.args.get("q", "").strip()
-    show_all = request.args.get("view") == "all"
-    items, error = ItemModel.getItems(keyword, limit=None if keyword or show_all else 5)
+    selected_category = next(
+        (value for value in request.args.getlist("category") if value in ITEM_CATEGORIES),
+        None,
+    )
+    categories = [selected_category] if selected_category else []
+    sort = "newest"
+    limit = None if keyword or categories else 5
+    if keyword:
+        listing_heading = "Search Results"
+    elif selected_category:
+        listing_heading = f"Recently Listed in {categories[0]}"
+    else:
+        listing_heading = "Recently Listed"
+    items, error = ItemModel.getItems(
+        keyword,
+        limit=limit,
+        categories=categories,
+        sort=sort,
+    )
     if error:
         flash(error, "danger")
     return render_template(
         "marketplace.html",
         items=items,
         keyword=keyword,
-        show_all=show_all,
         listing_error=error,
+        categories=ITEM_CATEGORIES,
+        selected_categories=categories,
+        listing_heading=listing_heading,
     )
 
 

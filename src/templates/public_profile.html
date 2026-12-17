@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile.Fname }} {{ profile.LName }} | UniMarket{% endblock %}
+
+{% block content %}
+    <a class="market-button market-button-secondary profile-back-link" href="{{ url_for('home') }}">&lt; Back to Marketplace</a>
+
+    <section class="surface public-profile-card" aria-label="Seller profile">
+        {% if picture_url %}
+            <img class="avatar public-profile-avatar" src="{{ picture_url }}" alt="{{ profile.Fname }} {{ profile.LName }}">
+        {% else %}
+            <span class="avatar public-profile-avatar" aria-hidden="true">{{ profile.Fname[:1] }}{{ profile.LName[:1] }}</span>
+        {% endif %}
+        <div>
+            <h1>{{ profile.Fname }} {{ profile.LName }}</h1>
+            <p class="muted">Seller rating:
+                {% if profile.Urating %}★ {{ "%.1f"|format(profile.Urating) }}{% else %}Not rated yet{% endif %}
+            </p>
+        </div>
+    </section>
+
+    <section id="seller-listings" aria-labelledby="seller-listings-heading">
+        <div class="section-header-row">
+            <div>
+                <h2 id="seller-listings-heading">Available listings</h2>
+                <p class="muted">
+                    {% if sort == 'newest' %}Newest first{% elif sort == 'oldest' %}Oldest first{% elif sort == 'price_asc' %}Price: low to high{% else %}Price: high to low{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <details class="catalog-filter-panel"{% if selected_categories or selected_conditions or sort != 'newest' %} open{% endif %}>
+            <summary>Filter and sort this seller's listings</summary>
+            <form class="catalog-filter-form" method="GET" action="{{ url_for('user.public_profile', uid=profile.UID) }}#seller-listings">
+                <fieldset class="filter-group">
+                    <legend>Categories</legend>
+                    <div class="filter-options">
+                        {% for category in categories %}
+                            <label><input type="checkbox" name="category" value="{{ category }}"{% if category in selected_categories %} checked{% endif %}> {{ category }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <fieldset class="filter-group">
+                    <legend>Conditions</legend>
+                    <div class="filter-options">
+                        {% for condition in conditions %}
+                            <label><input type="checkbox" name="condition" value="{{ condition }}"{% if condition in selected_conditions %} checked{% endif %}> {{ condition }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <div class="field catalog-sort-field">
+                    <label for="profile-listing-sort">Sort by</label>
+                    <select id="profile-listing-sort" name="sort">
+                        <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+                        <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Oldest first</option>
+                        <option value="price_asc"{% if sort == 'price_asc' %} selected{% endif %}>Price: low to high</option>
+                        <option value="price_desc"{% if sort == 'price_desc' %} selected{% endif %}>Price: high to low</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button class="market-button market-button-primary" type="submit">Apply</button>
+                    <a class="market-button market-button-secondary" href="{{ url_for('user.public_profile', uid=profile.UID) }}#seller-listings">Clear filters</a>
+                </div>
+            </form>
+        </details>
+
+        {% if listings %}
+            <div class="catalog-grid">
+                {% for item in listings %}
+                    <a class="surface item-card" href="{{ url_for('item.item_details', iid=item.IID) }}">
+                        {% if item.thumbnail_url %}
+                            <img class="item-card-media" src="{{ item.thumbnail_url }}" alt="{{ item.name }}">
+                        {% else %}
+                            <div class="item-card-media">No Image</div>
+                        {% endif %}
+                        <div class="item-card-body">
+                            <div class="item-card-title">{{ item.name }}</div>
+                            <p class="muted">{{ item.category }} · {{ item.condition }}</p>
+                            <div class="item-card-meta"><span>EGP {{ "%.2f"|format(item.price) }}</span><span>Available</span></div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+            {% if has_more %}
+                <div class="show-more-row">
+                <a class="market-button market-button-secondary" href="{{ url_for('user.public_profile', uid=profile.UID, count=count + 10, category=selected_categories, condition=selected_conditions, sort=sort) }}#seller-listings">Show 10 more</a>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="surface offer-empty-state">
+                <h2>{% if selected_categories or selected_conditions %}No matching listings{% else %}No available listings{% endif %}</h2>
+                <p class="muted">This seller has no available items matching the selected filters.</p>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

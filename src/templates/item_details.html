@@ -48,6 +48,7 @@
 
             <section class="surface detail-box" style="display: grid; gap: 10px;">
                 <p style="white-space: pre-line;">{{ item.description }}</p>
+                <p><strong>Category:</strong> {{ item.category }} &nbsp;|&nbsp; <strong>Condition:</strong> {{ item.condition }}</p>
                 <p class="muted" style="font-size: .9rem;">
                     <strong>Quantity:</strong> {{ item.quantity }} &nbsp;|&nbsp;
                     <strong>Negotiation:</strong> {{ "Allowed" if item.negotiation else "Fixed Price" }}
@@ -60,12 +61,23 @@
                         {{ item.seller.Fname[:1] }}{{ item.seller.LName[:1] }}
                     </span>
                     <div>
-                        <p style="font-weight: 750;">{{ item.seller.Fname }} {{ item.seller.LName }}</p>
+                        <p style="font-weight: 750;"><a class="seller-profile-link" href="{{ url_for('user.profile') if session.get('UID') == item.UID else url_for('user.public_profile', uid=item.UID) }}">{{ item.seller.Fname }} {{ item.seller.LName }}</a></p>
                         <p class="muted" style="font-size: .86rem;">
                             {% if item.seller.Urating %}
                                 Seller rating: ★ {{ "%.1f"|format(item.seller.Urating) }}
                             {% else %}
                                 Seller rating: —
+                            {% endif %}
+                        </p>
+                        <p class="muted" style="font-size: .86rem;">
+                            Email: <a href="mailto:{{ item.seller.email }}">{{ item.seller.email }}</a>
+                        </p>
+                        <p class="muted" style="font-size: .86rem;">
+                            Phone:
+                            {% if item.seller.PhoneNumber %}
+                                <a href="tel:{{ item.seller.PhoneNumber|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}">{{ item.seller.PhoneNumber }}</a>
+                            {% else %}
+                                Not provided
                             {% endif %}
                         </p>
                     </div>
@@ -80,7 +92,7 @@
                     {% if item.status == 'Available' %}
                         <a class="market-button market-button-primary" href="{{ url_for('offer.submit_offer', iid=item.IID) }}">Send Offer</a>
                     {% else %}
-                        <button class="market-button market-button-primary" type="button" disabled>Unavailable</button>
+                        <button class="market-button market-button-primary" type="button" disabled>{{ item.status }}</button>
                     {% endif %}
                 {% endif %}
             </div>

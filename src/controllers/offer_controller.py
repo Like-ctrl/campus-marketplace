@@ -165,14 +165,80 @@ def edit_offer(iid):
     )
 
 
-@offer_bp.post("/offers/<iid>/cancel")
-def cancel_offer(iid):
+@offer_bp.route("/offers/<iid>/<buyer_uid>/counter", methods=["GET", "POST"])
+def counter_offer(iid, buyer_uid):
+    actor_uid = session.get("UID")
+    if not actor_uid:
+        return redirect(url_for("auth.login"))
+
+    offer, error = OfferModel.getOffer(iid, buyer_uid)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("offer.sent_offers"))
+
+    item, error = ItemModel.getItemById(iid)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("offer.sent_offers"))
+    if item["status"] != "Available":
+        flash("This item is no longer available for counteroffers.", "danger")
+        return redirect(url_for("offer.sent_offers"))
+
+    if str(actor_uid) == str(item["UID"]) and offer["status"] == "Pending":
+        response_side = "seller"
+    elif str(actor_uid) == str(offer["UID"]) and offer["status"] == "Counteroffered":
+        response_side = "buyer"
+    else:
+        flash("This offer is not waiting for your counteroffer.", "danger")
+        destination = "offer.received_offers" if str(actor_uid) == str(item["UID"]) else "offer.sent_offers"
+        return redirect(url_for(destination))
+
+    ensure_offer_csrf()
+    if request.method == "POST":
+        require_offer_csrf()
+        fields = {
+            "price": request.form.get("price", ""),
+            "location": request.form.get("location", ""),
+            "meeting_datetime": request.form.get("meeting_datetime", ""),
+            "note": request.form.get("note", ""),
+        }
+        error = OfferModel.respondToOffer(actor_uid, buyer_uid, iid, "counter", fields)
+        if error:
+            flash(error, "danger")
+            form_data = fields
+        else:
+            flash("Counteroffer sent. The other participant can respond now.", "success")
+            return redirect(url_for("offer.sent_offers" if response_side == "buyer" else "offer.received_offers"))
+    else:
+        form_data = {
+            "price": str(offer["price"]),
+            "location": offer["location"],
+            "meeting_datetime": (
+                f"{int(offer['meeting_year']):04d}-{int(offer['meeting_month']):02d}-"
+                f"{int(offer['meeting_day']):02d}T{int(offer['meeting_hour']):02d}:"
+                f"{int(offer['meeting_minute']):02d}"
+            ),
+            "note": offer.get("note") or "",
+        }
+
+    return render_template(
+        "counter_offer.html",
+        item=item,
+        offer=offer,
+        response_side=response_side,
+        form_data=form_data,
+        meeting_min=_meeting_min(),
+    )
+
+
+@offer_bp.post("/offers/<iid>/<buyer_uid>/cancel")
+def cancel_offer(iid, buyer_uid):
     uid = session.get("UID")
     if not uid:
         return redirect(url_for("auth.login"))
 
     require_offer_csrf()
-    error = OfferModel.cancelOffer(uid, iid)
+    error = OfferModel.cancelOffer(uid, buyer_uid, iid)
     if error:
         flash(error, "danger")
     else:
@@ -182,17 +248,22 @@ def cancel_offer(iid):
 
 @offer_bp.post("/offers/<iid>/<buyer_uid>/respond")
 def respond_to_offer(iid, buyer_uid):
-    seller_uid = session.get("UID")
-    if not seller_uid:
+    actor_uid = session.get("UID")
+    if not actor_uid:
         return redirect(url_for("auth.login"))
 
     require_offer_csrf()
     decision = request.form.get("decision", "")
-    error = OfferModel.respondToOffer(seller_uid, buyer_uid, iid, decision)
+    error = OfferModel.respondToOffer(actor_uid, buyer_uid, iid, decision)
     if error:
         flash(error, "danger")
     elif decision == "accept":
         flash("Offer accepted. The listing is now reserved.", "success")
+    elif decision == "counter":
+        flash("Counteroffer sent. The other participant can respond now.", "success")
     else:
         flash("Offer rejected.", "success")
+
+    if decision in ("accept", "reject") and actor_uid == buyer_uid:
+        return redirect(url_for("offer.sent_offers"))
     return redirect(url_for("offer.received_offers"))

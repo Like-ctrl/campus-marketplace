@@ -9,11 +9,28 @@
 
         <div class="upload-dropzone">
             <p class="upload-dropzone-title">ADD MORE ITEM IMAGES</p>
-            <p class="muted">Currently {{ item.Nimages }} of 5 images uploaded</p>
+            <p id="edit-image-count" class="muted">Currently {{ item.Nimages }} of 5 images</p>
             <label for="images" class="market-button market-button-secondary" style="cursor: pointer;">Browse Files</label>
             <input id="images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple class="visually-hidden" onchange="updateEditFileList(this)">
             <small class="muted">Optional · JPEG, PNG, or WebP (max 5 MB each)</small>
             <p id="edit-files-label" style="font-size: .85rem; font-weight: 700; color: var(--teal-dark); margin-top: 6px;"></p>
+            <div id="edit-images-preview" class="image-preview-grid">
+                {% for image in item.images %}
+                    <div class="image-preview-card" data-existing-image="true" data-image-path="{{ image.path }}">
+                        {% if image.url %}
+                            <img src="{{ image.url }}" alt="Current listing image {{ loop.index }}">
+                        {% else %}
+                            <div class="image-preview-unavailable">Preview unavailable</div>
+                        {% endif %}
+                        <button type="button" class="image-remove-button" aria-label="Remove current image {{ loop.index }}" onclick="removeExistingImage(this)">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+            <div id="removed-images-inputs">
+                {% for path in removed_images %}
+                    <input type="hidden" name="remove_images" value="{{ path }}">
+                {% endfor %}
+            </div>
         </div>
 
         <section class="surface" style="padding: 24px;">
@@ -21,6 +38,25 @@
                 <div class="field">
                     <label for="name">Item Name *</label>
                     <input id="name" type="text" name="name" value="{{ item.name }}" maxlength="255" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="category">Category *</label>
+                        <select id="category" name="category" required>
+                            {% for category in categories %}
+                                <option value="{{ category }}" {% if item.category == category %}selected{% endif %}>{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="condition">Condition *</label>
+                        <select id="condition" name="condition" required>
+                            {% for condition in conditions %}
+                                <option value="{{ condition }}" {% if item.condition == condition %}selected{% endif %}>{{ condition }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
 
                 <div class="form-row">
@@ -55,15 +91,121 @@
         </section>
     </form>
 
+    {% if item.status == 'Available' %}
+        <section class="surface listing-delete-panel">
+            <div>
+                <h2>Delete Listing</h2>
+                <p class="muted">Permanently delete this listing and its related offers and reviews.</p>
+            </div>
+            <form method="POST" action="{{ url_for('item.delete_listing', iid=item.IID) }}"
+                  data-confirm="Permanently delete this listing and its offers, reviews, and images? This cannot be undone.">
+                <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+                <button type="submit" class="market-button market-button-danger">Delete Listing</button>
+            </form>
+        </section>
+    {% endif %}
+
     <script>
-        function updateEditFileList(input) {
-            const label = document.getElementById("edit-files-label");
-            if (!input.files || input.files.length === 0) {
-                label.textContent = "";
-                return;
-            }
-            const names = Array.from(input.files).map(f => f.name).join(", ");
-            label.textContent = `${input.files.length} new file(s) selected: ${names}`;
+        const editImageInput = document.getElementById("images");
+        const editPreview = document.getElementById("edit-images-preview");
+        const imageCountLabel = document.getElementById("edit-image-count");
+        const editFilesLabel = document.getElementById("edit-files-label");
+        const selectedEditFiles = [];
+        let editPreviewUrls = [];
+
+        function isDuplicateEditFile(file) {
+            return selectedEditFiles.some(selectedFile =>
+                selectedFile.name === file.name
+                && selectedFile.size === file.size
+                && selectedFile.lastModified === file.lastModified
+            );
         }
+
+        function syncEditFiles() {
+            const transfer = new DataTransfer();
+            selectedEditFiles.forEach(file => transfer.items.add(file));
+            editImageInput.files = transfer.files;
+        }
+
+        function updateEditImageCount() {
+            const count = editPreview.querySelectorAll(".image-preview-card").length;
+            imageCountLabel.textContent = `Currently ${count} of 5 images`;
+        }
+
+        function updateEditFileList(input) {
+            const existingCount = editPreview.querySelectorAll("[data-existing-image]").length;
+            const maximumNewFiles = 5 - existingCount;
+            let skippedFiles = 0;
+
+            Array.from(input.files || []).forEach(file => {
+                if (isDuplicateEditFile(file)) {
+                    return;
+                }
+                if (selectedEditFiles.length >= maximumNewFiles) {
+                    skippedFiles += 1;
+                    return;
+                }
+                selectedEditFiles.push(file);
+            });
+
+            syncEditFiles();
+            editPreviewUrls.forEach(url => URL.revokeObjectURL(url));
+            editPreviewUrls = [];
+            editPreview.querySelectorAll(".new-image-preview").forEach(card => card.remove());
+
+            editFilesLabel.textContent = skippedFiles
+                ? `Added ${selectedEditFiles.length} new images. The listing limit is 5 total.`
+                : selectedEditFiles.length ? `${selectedEditFiles.length} new image(s) selected` : "";
+            selectedEditFiles.forEach((file, index) => {
+                const card = document.createElement("div");
+                card.className = "image-preview-card new-image-preview";
+
+                const image = document.createElement("img");
+                image.src = URL.createObjectURL(file);
+                editPreviewUrls.push(image.src);
+                image.alt = file.name;
+
+                const removeButton = document.createElement("button");
+                removeButton.type = "button";
+                removeButton.className = "image-remove-button";
+                removeButton.setAttribute("aria-label", `Remove ${file.name}`);
+                removeButton.textContent = "×";
+                removeButton.addEventListener("click", () => {
+                    selectedEditFiles.splice(index, 1);
+                    syncEditFiles();
+                    updateEditFileList(input);
+                });
+
+                card.append(image, removeButton);
+                editPreview.append(card);
+            });
+            updateEditImageCount();
+        }
+
+        function removeExistingImage(button) {
+            const card = button.closest("[data-existing-image]");
+            const hiddenInput = document.createElement("input");
+            hiddenInput.type = "hidden";
+            hiddenInput.name = "remove_images";
+            hiddenInput.value = card.dataset.imagePath;
+            document.getElementById("removed-images-inputs").append(hiddenInput);
+            card.remove();
+            updateEditImageCount();
+
+            const availableSlots = 5
+                - editPreview.querySelectorAll("[data-existing-image]").length
+                - selectedEditFiles.length;
+            editFilesLabel.textContent = `Image marked for removal. You can add up to ${availableSlots} more image(s).`;
+        }
+
+        updateEditImageCount();
+
+        document.querySelector(".listing-form-layout").addEventListener("submit", event => {
+            if (editPreview.querySelectorAll(".image-preview-card").length < 1) {
+                event.preventDefault();
+                editFilesLabel.textContent = "Keep at least one image on the listing.";
+            }
+        });
+
     </script>
 {% endblock %}

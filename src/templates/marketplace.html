@@ -8,6 +8,7 @@
             <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}">
                 <label class="visually-hidden" for="market-search">Search items</label>
                 <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
+                {% for category in selected_categories %}<input type="hidden" name="category" value="{{ category }}">{% endfor %}
                 <button class="market-button market-button-primary" type="submit">Search</button>
             </form>
             {% if keyword %}
@@ -16,18 +17,18 @@
         </div>
     </section>
 
-    <div class="category-bar" aria-label="Category filters">
-        {% for category in ['All Items', 'Textbooks', 'Lab Equipment', 'Electronics', 'Study Supplies', 'Other'] %}
-            <button type="button" class="category-pill{% if loop.first %} category-pill-selected{% endif %}" disabled>{{ category }}</button>
+    <div class="category-bar" aria-label="Browse by category">
+        <a class="category-pill{% if not selected_categories %} category-pill-selected{% endif %}"
+           href="{{ url_for('home', q=keyword or None) }}#catalog-listings">All Items</a>
+        {% for category in categories %}
+            <a class="category-pill{% if category in selected_categories %} category-pill-selected{% endif %}"
+               href="{{ url_for('home', q=keyword or None, category=category) }}#catalog-listings">{{ category }}</a>
         {% endfor %}
     </div>
 
-    <section aria-labelledby="recent-heading">
+    <section id="catalog-listings" aria-labelledby="recent-heading">
         <div class="section-header-row">
-            <h2 id="recent-heading">{{ 'Search Results' if keyword else 'All Listings' if show_all else 'Recently Listed' }}</h2>
-            {% if not show_all %}
-                <a href="{{ url_for('home', view='all') }}">View All</a>
-            {% endif %}
+            <h2 id="recent-heading">{{ listing_heading }}</h2>
         </div>
 
         {% if items %}
@@ -41,6 +42,7 @@
                         {% endif %}
                         <div class="item-card-body">
                             <div class="item-card-title">{{ item.name }}</div>
+                            <p class="muted">{{ item.category }} · {{ item.condition }}</p>
                             <div class="item-card-meta">
                                 <span>EGP {{ "%.2f"|format(item.price) }}</span>
                                 <span class="rating-badge">
@@ -57,9 +59,9 @@
             </div>
         {% elif not listing_error %}
             <div class="surface" style="padding: 36px; text-align: center;">
-                {% if keyword %}
+                {% if keyword or selected_categories %}
                     <h3>No matching items</h3>
-                    <p class="muted" style="margin-top: 8px;">Try a different search keyword.</p>
+                    <p class="muted" style="margin-top: 8px;">Try changing your search or filters.</p>
                 {% else %}
                     <h3>No items listed yet</h3>
                     <p class="muted" style="margin: 8px 0 16px;">Publish the first listing on campus.</p>

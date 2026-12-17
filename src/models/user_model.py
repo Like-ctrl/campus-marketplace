@@ -102,6 +102,27 @@ class UserModel:
         return response.data[0], None
 
     @staticmethod
+    def getPublicProfile(uid: str):
+        try:
+            response = (
+                get_supabase_client()
+                .table("User")
+                .select("UID,Fname,LName,ProfilePicture,Urating")
+                .eq("UID", uid)
+                .limit(1)
+                .execute()
+            )
+        except (APIError, RequestError, SupabaseConfigurationError):
+            return None, "This seller's profile is temporarily unavailable."
+
+        if not response.data:
+            return None, "This profile could not be found."
+
+        profile = response.data[0]
+        profile["UID"] = str(profile["UID"])
+        return profile, None
+
+    @staticmethod
     def updateProfile(uid: str, fields: dict, saved_picture, upload, remove_picture: bool):
         fname = fields["Fname"].strip()
         lname = fields["LName"].strip()

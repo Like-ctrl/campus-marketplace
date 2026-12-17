@@ -15,15 +15,27 @@
             {% for offer in offers %}
                 <article class="surface offer-card">
                     <div class="offer-card-header">
-                        <div>
-                            <h2>{{ offer.item.name if offer.item else 'Your listing' }}</h2>
-                            <p class="muted">Buyer:
-                                {% if offer.buyer %}
-                                    {{ offer.buyer.Fname }} {{ offer.buyer.LName }} · {{ offer.buyer.email }}
-                                {% else %}
-                                    Buyer information unavailable
+                        <div class="offer-card-heading">
+                            {% if offer.item and offer.item.thumbnail_url %}
+                                <img class="offer-item-thumb" src="{{ offer.item.thumbnail_url }}" alt="{{ offer.item.name }}">
+                            {% else %}
+                                <span class="offer-item-thumb offer-item-thumb-empty" aria-label="No item image">No image</span>
+                            {% endif %}
+                            <div>
+                                <h2>{{ offer.item.name if offer.item else 'Your listing' }}</h2>
+                                {% if offer.item %}<p class="muted">{{ offer.item.category }} · {{ offer.item.condition }}</p>{% endif %}
+                                <p class="muted">{{ offer.other_role }}:
+                                    {% if offer.other_user %}
+                                        {{ offer.other_user.Fname }} {{ offer.other_user.LName }} ·
+                                        <a href="mailto:{{ offer.other_user.email }}">{{ offer.other_user.email }}</a>
+                                    {% else %}
+                                        {{ offer.other_role }} information unavailable
+                                    {% endif %}
+                                </p>
+                                {% if offer.other_user and offer.other_user.PhoneNumber %}
+                                    <p class="muted">{{ offer.other_role }} phone: <a href="tel:{{ offer.other_user.PhoneNumber|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}">{{ offer.other_user.PhoneNumber }}</a></p>
                                 {% endif %}
-                            </p>
+                            </div>
                         </div>
                         <span class="offer-status offer-status-{{ offer.status|lower }}">{{ offer.status }}</span>
                     </div>
@@ -36,27 +48,48 @@
                     </div>
 
                     {% if offer.note %}
-                        <div class="offer-note"><span class="offer-info-label">Buyer's note</span><p>{{ offer.note }}</p></div>
+                        <div class="offer-note"><span class="offer-info-label">Latest note</span><p>{{ offer.note }}</p></div>
                     {% endif %}
                     {% if offer.item %}
                         <p class="muted offer-listing-status">Listing status: {{ offer.item.status }}</p>
                     {% endif %}
 
-                    {% if offer.status == 'Pending' %}
+                    {% if offer.status == 'Pending' and not offer.sent_by_current %}
+                        <p class="offer-turn-note">The buyer sent this proposal. You can respond below.</p>
                         <div class="offer-actions">
                             {% if offer.item and offer.item.status == 'Available' %}
-                                <form method="POST" action="{{ url_for('offer.respond_to_offer', iid=offer.IID, buyer_uid=offer.UID) }}">
+                                <form method="POST" action="{{ url_for('offer.respond_to_offer', iid=offer.IID, buyer_uid=offer.UID) }}"
+                                      data-confirm="Accept this offer and reserve the listing?">
                                     <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
                                     <input type="hidden" name="decision" value="accept">
-                                    <button class="market-button market-button-primary" type="submit"
-                                            onclick="return confirm('Accept this offer and reserve the listing?');">Accept Offer</button>
+                                    <button class="market-button market-button-primary" type="submit">Accept Offer</button>
                                 </form>
+                                <a class="market-button market-button-secondary" href="{{ url_for('offer.counter_offer', iid=offer.IID, buyer_uid=offer.UID) }}">Counteroffer</a>
                             {% endif %}
-                            <form method="POST" action="{{ url_for('offer.respond_to_offer', iid=offer.IID, buyer_uid=offer.UID) }}">
+                            <form method="POST" action="{{ url_for('offer.respond_to_offer', iid=offer.IID, buyer_uid=offer.UID) }}"
+                                  data-confirm="Reject this offer?">
                                 <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
                                 <input type="hidden" name="decision" value="reject">
-                                <button class="market-button market-button-danger" type="submit"
-                                        onclick="return confirm('Reject this offer?');">Reject Offer</button>
+                                <button class="market-button market-button-danger" type="submit">Reject Offer</button>
+                            </form>
+                        </div>
+                    {% elif offer.status == 'Counteroffered' and offer.received_as_buyer %}
+                        <p class="offer-turn-note">The seller sent a counteroffer. You can respond below.</p>
+                        <div class="offer-actions">
+                            {% if offer.item and offer.item.status == 'Available' %}
+                            <form method="POST" action="{{ url_for('offer.respond_to_offer', iid=offer.IID, buyer_uid=offer.UID) }}"
+                                  data-confirm="Accept the seller's counteroffer and reserve the listing?">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
+                                <input type="hidden" name="decision" value="accept">
+                                <button class="market-button market-button-primary" type="submit">Accept Counteroffer</button>
+                            </form>
+                            <a class="market-button market-button-secondary" href="{{ url_for('offer.counter_offer', iid=offer.IID, buyer_uid=offer.UID) }}">Send Counteroffer</a>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('offer.respond_to_offer', iid=offer.IID, buyer_uid=offer.UID) }}"
+                                  data-confirm="Reject the counteroffer?">
+                                <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
+                                <input type="hidden" name="decision" value="reject">
+                                <button class="market-button market-button-danger" type="submit">Reject Counteroffer</button>
                             </form>
                         </div>
                     {% endif %}
