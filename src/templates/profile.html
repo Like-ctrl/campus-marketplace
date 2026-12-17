@@ -29,7 +29,7 @@
                 <nav class="tab-list" role="tablist" aria-label="Profile sections">
                     <button type="button" class="profile-tab-btn" data-tab="account" aria-current="page" onclick="switchProfileTab('account', this)">Account Settings</button>
                     <button type="button" class="profile-tab-btn" data-tab="history" onclick="switchProfileTab('history', this)">Purchase History</button>
-                    <a href="{{ url_for('user.public_profile', uid=profile.UID) }}#seller-reviews">Reviews</a>
+                    <a href="{{ url_for('user.public_profile', uid=session['UID']) }}#seller-reviews">Reviews</a>
                 </nav>
 
                 <div class="profile-tab-panels">
