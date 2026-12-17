@@ -109,6 +109,7 @@ def profile():
         session["profile_csrf_token"] = token_urlsafe(32)
 
     purchases, sales, _ = ReviewModel.getTransactionHistory(uid)
+    reviews, _ = ReviewModel.getReviewsBySeller(uid)
 
     return render_template(
         "profile.html",
@@ -116,6 +117,7 @@ def profile():
         picture_url=UserModel.getProfilePictureUrl(saved_picture),
         purchases=purchases,
         sales=sales,
+        reviews=reviews,
     )
 
 

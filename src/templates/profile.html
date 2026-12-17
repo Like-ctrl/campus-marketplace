@@ -18,7 +18,7 @@
                 <dl class="profile-stats">
                     <div><dt>Listings</dt><dd>—</dd></div>
                     <div><dt>Purchases</dt><dd>{{ purchases|length }}</dd></div>
-                    <div><dt>Sales</dt><dd>{{ sales|length }}</dd></div>
+                    <div><dt>Reviews</dt><dd>{{ reviews|length }}</dd></div>
                 </dl>
                 <div class="profile-links">
                     <a href="{{ url_for('auth.logout') }}">Log Out</a>
@@ -29,7 +29,7 @@
                 <nav class="tab-list" role="tablist" aria-label="Profile sections">
                     <button type="button" class="profile-tab-btn" data-tab="account" aria-current="page" onclick="switchProfileTab('account', this)">Account Settings</button>
                     <button type="button" class="profile-tab-btn" data-tab="history" onclick="switchProfileTab('history', this)">Purchase History</button>
-                    <a href="{{ url_for('user.public_profile', uid=session['UID']) }}#seller-reviews">Reviews</a>
+                    <button type="button" class="profile-tab-btn" data-tab="reviews" onclick="switchProfileTab('reviews', this)">Reviews</button>
                 </nav>
 
                 <div class="profile-tab-panels">
@@ -150,6 +150,37 @@
                                     <p class="muted">No completed sales yet.</p>
                                 {% endif %}
                             </section>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Seller Reviews -->
+                    <div id="tab-reviews" class="profile-tab-panel" hidden>
+                        <div style="padding: 24px; display: grid; gap: 16px;">
+                            <div class="section-header-row" style="margin-bottom: 0;">
+                                <div>
+                                    <h2 style="font-size: 1.25rem;">Seller Reviews ({{ reviews|length }})</h2>
+                                    <p class="muted" style="font-size: .88rem;">Feedback from buyers who completed transactions with you.</p>
+                                </div>
+                            </div>
+
+                            {% if reviews %}
+                                <div style="display: grid; gap: 12px;">
+                                    {% for rev in reviews %}
+                                        <article style="padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                                                <strong>{{ rev.reviewer_name }}</strong>
+                                                <span style="font-weight: 700; color: var(--teal-dark);">★ {{ rev.Irating }} / 5</span>
+                                            </div>
+                                            <p class="muted" style="font-size: .85rem; margin-top: 2px;">Item: {{ rev.item_name }}</p>
+                                            {% if rev.comment %}
+                                                <p style="margin-top: 8px; white-space: pre-line;">{{ rev.comment }}</p>
+                                            {% endif %}
+                                        </article>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="muted">No reviews yet.</p>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
