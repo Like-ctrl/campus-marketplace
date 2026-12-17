@@ -2,7 +2,7 @@ from secrets import compare_digest, token_urlsafe
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from models.item_model import ItemModel
+from models.item_model import ITEM_CATEGORIES, ITEM_CONDITIONS, ItemModel
 
 item_bp = Blueprint("item", __name__)
 
@@ -33,18 +33,30 @@ def create_listing():
             "price": request.form.get("price", ""),
             "quantity": request.form.get("quantity", "1"),
             "description": request.form.get("description", ""),
+            "category": request.form.get("category", ""),
+            "condition": request.form.get("condition", ""),
             "negotiation": request.form.get("negotiation") == "1",
         }
         files = request.files.getlist("images")
         iid, error = ItemModel.addItem(uid, fields, files)
         if error:
             flash(error, "danger")
-            return render_template("create_listing.html", form_data=fields)
+            return render_template(
+                "create_listing.html",
+                form_data=fields,
+                categories=ITEM_CATEGORIES,
+                conditions=ITEM_CONDITIONS,
+            )
 
         flash("Listing published!", "success")
         return redirect(url_for("item.item_details", iid=iid))
 
-    return render_template("create_listing.html", form_data={})
+    return render_template(
+        "create_listing.html",
+        form_data={},
+        categories=ITEM_CATEGORIES,
+        conditions=ITEM_CONDITIONS,
+    )
 
 
 @item_bp.route("/items/<iid>")
@@ -83,19 +95,69 @@ def edit_listing(iid):
             "price": request.form.get("price", ""),
             "quantity": request.form.get("quantity", "1"),
             "description": request.form.get("description", ""),
+            "category": request.form.get("category", ""),
+            "condition": request.form.get("condition", ""),
             "negotiation": request.form.get("negotiation") == "1",
         }
         new_files = request.files.getlist("images")
-        err = ItemModel.updateItem(iid, uid, fields, new_files)
+        requested_removals = request.form.getlist("remove_images")
+        err = ItemModel.updateItem(iid, uid, fields, new_files, requested_removals)
         if err:
             flash(err, "danger")
             item.update(fields)
-            return render_template("edit_listing.html", item=item)
+            removed_paths = set(requested_removals)
+            item["images"] = [image for image in item["images"] if image["path"] not in removed_paths]
+            item["Nimages"] = len(item["images"])
+            return render_template(
+                "edit_listing.html",
+                item=item,
+                categories=ITEM_CATEGORIES,
+                conditions=ITEM_CONDITIONS,
+                removed_images=requested_removals,
+            )
 
         flash("Listing updated successfully.", "success")
         return redirect(url_for("item.item_details", iid=iid))
 
-    return render_template("edit_listing.html", item=item)
+    return render_template(
+        "edit_listing.html",
+        item=item,
+        categories=ITEM_CATEGORIES,
+        conditions=ITEM_CONDITIONS,
+        removed_images=[],
+    )
+
+
+@item_bp.post("/items/<iid>/delete")
+def delete_listing(iid):
+    uid = session.get("UID")
+    if not uid:
+        return redirect(url_for("auth.login"))
+
+    require_item_csrf()
+    error = ItemModel.deleteItem(iid, uid)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("item.edit_listing", iid=iid))
+
+    flash("Listing deleted.", "success")
+    return redirect(url_for("item.my_listings"))
+
+
+@item_bp.post("/items/<iid>/availability")
+def change_listing_availability(iid):
+    uid = session.get("UID")
+    if not uid:
+        return redirect(url_for("auth.login"))
+
+    require_item_csrf()
+    new_status = request.form.get("status", "")
+    error = ItemModel.changeAvailability(iid, uid, new_status)
+    if error:
+        flash(error, "danger")
+    else:
+        flash(f"Listing status changed to {new_status}.", "success")
+    return redirect(url_for("item.my_listings"))
 
 
 @item_bp.route("/my-listings")
@@ -107,4 +169,5 @@ def my_listings():
     items, error = ItemModel.getItemsBySeller(uid)
     if error:
         flash(error, "danger")
+    ensure_item_csrf()
     return render_template("my_listings.html", items=items)

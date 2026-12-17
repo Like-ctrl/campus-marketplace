@@ -18,8 +18,12 @@
                     <a href="{{ url_for('offer.sent_offers') }}"{% if request.blueprint == 'offer' %} aria-current="page"{% endif %}>My Offers</a>
                     <a href="{{ url_for('item.my_listings') }}"{% if request.endpoint == 'item.my_listings' %} aria-current="page"{% endif %}>My Listings</a>
                     <a href="{{ url_for('user.profile') }}"{% if request.endpoint == 'user.profile' %} aria-current="page"{% endif %}>Profile</a>
+                    <a href="{{ url_for('review.transaction_history') }}">History</a>
                 </nav>
-                <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}"><span aria-hidden="true">+</span> Sell an Item</a>
+                <div class="site-header-actions">
+                    <a class="market-button market-button-primary" href="{{ url_for('item.create_listing') }}"><span aria-hidden="true">+</span> Sell an Item</a>
+                    <a class="market-button market-button-secondary" href="{{ url_for('auth.logout') }}">Log Out</a>
+                </div>
             </div>
         </header>
     {% endif %}
@@ -29,5 +33,91 @@
             {% block content %}{% endblock %}
         {% endblock %}
     </main>
+    <div id="site-confirm-modal" class="site-modal" hidden>
+        <section class="site-modal-card" role="alertdialog" aria-modal="true"
+                 aria-labelledby="site-confirm-title" aria-describedby="site-confirm-message">
+            <h2 id="site-confirm-title">Confirm action</h2>
+            <p id="site-confirm-message"></p>
+            <div class="site-modal-actions">
+                <button id="site-confirm-cancel" class="market-button market-button-secondary" type="button">Cancel</button>
+                <button id="site-confirm-accept" class="market-button market-button-danger" type="button">Continue</button>
+            </div>
+        </section>
+    </div>
+    <script>
+        const confirmModal = document.getElementById("site-confirm-modal");
+        const confirmMessage = document.getElementById("site-confirm-message");
+        const cancelConfirmButton = document.getElementById("site-confirm-cancel");
+        const acceptConfirmButton = document.getElementById("site-confirm-accept");
+        let pendingConfirmForm = null;
+        let pendingConfirmSubmitter = null;
+        let confirmReturnFocus = null;
+
+        function closeConfirmModal(restoreFocus = true) {
+            confirmModal.hidden = true;
+            document.body.classList.remove("modal-open");
+            pendingConfirmForm = null;
+            pendingConfirmSubmitter = null;
+            if (restoreFocus && confirmReturnFocus) {
+                confirmReturnFocus.focus();
+            }
+            confirmReturnFocus = null;
+        }
+
+        document.addEventListener("submit", event => {
+            const form = event.target;
+            if (!form.matches("form[data-confirm]") || form.dataset.skipConfirmation === "true") {
+                return;
+            }
+
+            event.preventDefault();
+            pendingConfirmForm = form;
+            pendingConfirmSubmitter = event.submitter;
+            confirmReturnFocus = event.submitter || document.activeElement;
+            confirmMessage.textContent = form.dataset.confirm;
+            confirmModal.hidden = false;
+            document.body.classList.add("modal-open");
+            cancelConfirmButton.focus();
+        });
+
+        cancelConfirmButton.addEventListener("click", () => closeConfirmModal());
+
+        acceptConfirmButton.addEventListener("click", () => {
+            const form = pendingConfirmForm;
+            const submitter = pendingConfirmSubmitter;
+            closeConfirmModal(false);
+            if (!form) {
+                return;
+            }
+
+            form.dataset.skipConfirmation = "true";
+            if (submitter && submitter.form === form) {
+                form.requestSubmit(submitter);
+            } else {
+                form.requestSubmit();
+            }
+            delete form.dataset.skipConfirmation;
+        });
+
+        confirmModal.addEventListener("click", event => {
+            if (event.target === confirmModal) {
+                closeConfirmModal();
+            }
+        });
+
+        confirmModal.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                closeConfirmModal();
+            }
+            if (event.key === "Tab") {
+                event.preventDefault();
+                const nextButton = document.activeElement === cancelConfirmButton
+                    ? acceptConfirmButton
+                    : cancelConfirmButton;
+                nextButton.focus();
+            }
+        });
+    </script>
 </body>
 </html>

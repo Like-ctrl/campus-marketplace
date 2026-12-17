@@ -2,7 +2,9 @@ from secrets import compare_digest, token_urlsafe
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
+from models.item_model import ITEM_CATEGORIES, ITEM_CONDITIONS, ItemModel
 from models.user_model import MAX_PICTURE_BYTES, UserModel
+from models.review_model import ReviewModel
 
 user_bp = Blueprint("user", __name__)
 
@@ -12,6 +14,55 @@ def require_profile_token():
     submitted_token = request.form.get("csrf_token", "")
     if not token or not compare_digest(token.encode(), submitted_token.encode()):
         abort(400)
+
+
+@user_bp.get("/users/<uid>")
+def public_profile(uid):
+    if not session.get("UID"):
+        return redirect(url_for("auth.login"))
+
+    profile, error = UserModel.getPublicProfile(uid)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("home"))
+
+    count = request.args.get("count", 10, type=int) or 10
+    count = max(10, min(count, 1000))
+    categories = [value for value in request.args.getlist("category") if value in ITEM_CATEGORIES]
+    conditions = [value for value in request.args.getlist("condition") if value in ITEM_CONDITIONS]
+    sort = request.args.get("sort", "newest")
+    if sort not in ("newest", "oldest", "price_asc", "price_desc"):
+        sort = "newest"
+
+    listings, has_more, error = ItemModel.getAvailableItemsBySeller(
+        uid,
+        count,
+        categories=categories,
+        conditions=conditions,
+        sort=sort,
+    )
+    if error:
+        flash(error, "danger")
+        listings, has_more = [], False
+    if count >= 1000:
+        has_more = False
+
+    reviews, _ = ReviewModel.getReviewsBySeller(uid)
+
+    return render_template(
+        "public_profile.html",
+        profile=profile,
+        picture_url=UserModel.getProfilePictureUrl(profile.get("ProfilePicture")),
+        listings=listings,
+        has_more=has_more,
+        count=count,
+        categories=ITEM_CATEGORIES,
+        conditions=ITEM_CONDITIONS,
+        selected_categories=categories,
+        selected_conditions=conditions,
+        sort=sort,
+        reviews=reviews,
+    )
 
 
 @user_bp.route("/profile", methods=["GET", "POST"])
@@ -57,10 +108,16 @@ def profile():
     if "profile_csrf_token" not in session:
         session["profile_csrf_token"] = token_urlsafe(32)
 
+    purchases, sales, _ = ReviewModel.getTransactionHistory(uid)
+    reviews, _ = ReviewModel.getReviewsBySeller(uid)
+
     return render_template(
         "profile.html",
         profile=user,
         picture_url=UserModel.getProfilePictureUrl(saved_picture),
+        purchases=purchases,
+        sales=sales,
+        reviews=reviews,
     )
 
 

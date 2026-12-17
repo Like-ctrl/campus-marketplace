@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Rate Seller | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="back-bar">
+        <a class="market-button market-button-secondary" href="{{ url_for('review.transaction_history') }}">&lt; Back to History</a>
+    </div>
+
+    <section class="surface" style="max-width: 640px; margin: 0 auto; padding: 28px;">
+        <div class="page-heading" style="margin-bottom: 16px;">
+            <h1>Rate &amp; Review Seller</h1>
+            <p class="muted" style="margin-top: 6px;">
+                For <strong>{{ item.name }}</strong>
+                {% if item.seller %}
+                    · Seller: <strong>{{ item.seller.Fname }} {{ item.seller.LName }}</strong>
+                {% endif %}
+            </p>
+        </div>
+
+        <form method="POST" action="{{ url_for('review.submit_review', iid=item.IID) }}" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ session['review_csrf_token'] }}">
+
+            <div class="field">
+                <label for="rating">Star Rating (1–5) *</label>
+                <select id="rating" name="rating" required>
+                    <option value="">Select a rating...</option>
+                    <option value="5" {% if form_data.get('rating') == '5' %}selected{% endif %}>★★★★★ — 5 (Excellent)</option>
+                    <option value="4" {% if form_data.get('rating') == '4' %}selected{% endif %}>★★★★☆ — 4 (Good)</option>
+                    <option value="3" {% if form_data.get('rating') == '3' %}selected{% endif %}>★★★☆☆ — 3 (Average)</option>
+                    <option value="2" {% if form_data.get('rating') == '2' %}selected{% endif %}>★★☆☆☆ — 2 (Poor)</option>
+                    <option value="1" {% if form_data.get('rating') == '1' %}selected{% endif %}>★☆☆☆☆ — 1 (Very Poor)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="comment">Written Review (Optional)</label>
+                <textarea id="comment" name="comment" rows="4" maxlength="2000" placeholder="Share how the meetup and item condition went...">{{ form_data.get('comment', '') }}</textarea>
+            </div>
+
+            <div class="form-actions-end">
+                <a class="market-button market-button-secondary" href="{{ url_for('review.transaction_history') }}">Cancel</a>
+                <button type="submit" class="market-button market-button-primary">Submit Review</button>
+            </div>
+        </form>
+    </section>
+{% endblock %}

@@ -20,13 +20,48 @@
                     </a>
                     <div class="item-card-body" style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
                         <div class="item-card-title">{{ item.name }}</div>
+                        <p class="muted">{{ item.category }} · {{ item.condition }}</p>
                         <div class="item-card-meta">
                             <span>EGP {{ "%.2f"|format(item.price) }}</span>
                             <span class="rating-badge">{{ item.status }}</span>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 8px;">
+                        {% if item.status == 'Reserved' %}
+                            <p class="muted reserved-for">Reserved for: {{ item.reserved_for or 'Buyer information unavailable' }}</p>
+                        {% endif %}
+                        <div class="listing-card-actions">
                             <a class="market-button market-button-secondary" href="{{ url_for('item.item_details', iid=item.IID) }}">Details</a>
-                            <a class="market-button market-button-primary" href="{{ url_for('item.edit_listing', iid=item.IID) }}">Edit</a>
+                            {% if item.status != 'Reserved' %}
+                                <a class="market-button market-button-primary" href="{{ url_for('item.edit_listing', iid=item.IID) }}">Edit</a>
+                            {% endif %}
+                            {% if item.status == 'Available' %}
+                                <form method="POST" action="{{ url_for('item.change_listing_availability', iid=item.IID) }}"
+                                      data-confirm="Mark this listing as sold? Pending offers will be rejected.">
+                                    <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+                                    <input type="hidden" name="status" value="Sold">
+                                    <button type="submit" class="market-button market-button-secondary">Mark Sold</button>
+                                </form>
+                            {% elif item.status == 'Reserved' %}
+                                <form method="POST" action="{{ url_for('item.change_listing_availability', iid=item.IID) }}"
+                                      data-confirm="Mark this reserved listing as sold?">
+                                    <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+                                    <input type="hidden" name="status" value="Sold">
+                                    <button type="submit" class="market-button market-button-secondary">Mark Sold</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('item.change_listing_availability', iid=item.IID) }}"
+                                      data-confirm="Make this listing available again? Its accepted offer will be canceled.">
+                                    <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+                                    <input type="hidden" name="status" value="Available">
+                                    <button type="submit" class="market-button market-button-secondary">Make Available</button>
+                                </form>
+                            {% endif %}
+                            {% if item.status == 'Available' %}
+                                <form method="POST" action="{{ url_for('item.delete_listing', iid=item.IID) }}"
+                                      class="listing-delete-form"
+                                      data-confirm="Permanently delete this listing and its offers, reviews, and images? This cannot be undone.">
+                                    <input type="hidden" name="csrf_token" value="{{ session['item_csrf_token'] }}">
+                                    <button type="submit" class="market-button market-button-danger">Delete</button>
+                                </form>
+                            {% endif %}
                         </div>
                     </div>
                 </article>

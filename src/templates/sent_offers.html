@@ -15,11 +15,27 @@
             {% for offer in offers %}
                 <article class="surface offer-card">
                     <div class="offer-card-header">
-                        <div>
-                            <h2>{{ offer.item.name if offer.item else 'Listing no longer available' }}</h2>
-                            <p class="muted">Seller:
-                                {% if offer.seller %}{{ offer.seller.Fname }} {{ offer.seller.LName }}{% else %}Seller information unavailable{% endif %}
-                            </p>
+                        <div class="offer-card-heading">
+                            {% if offer.item and offer.item.thumbnail_url %}
+                                <img class="offer-item-thumb" src="{{ offer.item.thumbnail_url }}" alt="{{ offer.item.name }}">
+                            {% else %}
+                                <span class="offer-item-thumb offer-item-thumb-empty" aria-label="No item image">No image</span>
+                            {% endif %}
+                            <div>
+                                <h2>{{ offer.item.name if offer.item else 'Listing no longer available' }}</h2>
+                                {% if offer.item %}<p class="muted">{{ offer.item.category }} · {{ offer.item.condition }}</p>{% endif %}
+                                <p class="muted">{{ offer.other_role }}:
+                                    {% if offer.other_user %}
+                                        {{ offer.other_user.Fname }} {{ offer.other_user.LName }} ·
+                                        <a href="mailto:{{ offer.other_user.email }}">{{ offer.other_user.email }}</a>
+                                    {% else %}
+                                        {{ offer.other_role }} information unavailable
+                                    {% endif %}
+                                </p>
+                                {% if offer.other_user and offer.other_user.PhoneNumber %}
+                                    <p class="muted">{{ offer.other_role }} phone: <a href="tel:{{ offer.other_user.PhoneNumber|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}">{{ offer.other_user.PhoneNumber }}</a></p>
+                                {% endif %}
+                            </div>
                         </div>
                         <span class="offer-status offer-status-{{ offer.status|lower }}">{{ offer.status }}</span>
                     </div>
@@ -32,19 +48,31 @@
                     </div>
 
                     {% if offer.note %}
-                        <div class="offer-note"><span class="offer-info-label">Your note</span><p>{{ offer.note }}</p></div>
+                        <div class="offer-note"><span class="offer-info-label">Latest note</span><p>{{ offer.note }}</p></div>
                     {% endif %}
-                    {% if offer.item %}
-                        <p class="muted offer-listing-status">Listing status: {{ offer.item.status }}</p>
-                    {% endif %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        {% if offer.item %}
+                            <p class="muted offer-listing-status" style="margin: 0;">Listing status: {{ offer.item.status }}</p>
+                        {% endif %}
+                        {% if offer.status in ('Accepted', 'Completed') %}
+                            <a class="market-button market-button-primary" href="{{ url_for('review.submit_review', iid=offer.IID) }}">Rate Seller</a>
+                        {% endif %}
+                    </div>
 
-                    {% if offer.status == 'Pending' and offer.item and offer.item.status == 'Available' %}
+                    {% if offer.status in ['Pending', 'Counteroffered'] and offer.sent_by_current %}
+                        {% if offer.status == 'Pending' %}
+                            <p class="offer-turn-note">Waiting for the {{ 'buyer' if offer.sent_as_seller else 'seller' }} to respond.</p>
+                        {% else %}
+                            <p class="offer-turn-note">Your counteroffer is waiting for the other participant to respond.</p>
+                        {% endif %}
                         <div class="offer-actions">
-                            <a class="market-button market-button-secondary" href="{{ url_for('offer.edit_offer', iid=offer.IID) }}">Edit Offer</a>
-                            <form method="POST" action="{{ url_for('offer.cancel_offer', iid=offer.IID) }}"
-                                  onsubmit="return confirm('Cancel this pending offer?');">
+                            {% if offer.status == 'Pending' and not offer.sent_as_seller and offer.item and offer.item.status == 'Available' %}
+                                <a class="market-button market-button-secondary" href="{{ url_for('offer.edit_offer', iid=offer.IID) }}">Edit Offer</a>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('offer.cancel_offer', iid=offer.IID, buyer_uid=offer.UID) }}"
+                                  data-confirm="Cancel your current offer or counteroffer?">
                                 <input type="hidden" name="csrf_token" value="{{ session.get('offer_csrf_token', '') }}">
-                                <button class="market-button market-button-danger" type="submit">Cancel Offer</button>
+                                <button class="market-button market-button-danger" type="submit">{{ 'Cancel Counteroffer' if offer.status == 'Counteroffered' else 'Cancel Offer' }}</button>
                             </form>
                         </div>
                     {% endif %}

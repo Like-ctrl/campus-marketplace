@@ -26,6 +26,7 @@
                 <input type="hidden" name="view" value="all">
                 <label class="visually-hidden" for="market-search">Search items</label>
                 <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
+                {% for category in selected_categories %}<input type="hidden" name="category" value="{{ category }}">{% endfor %}
                 <button class="market-button market-button-primary" type="submit">Search</button>
             </form>
         </div>
@@ -108,6 +109,7 @@
                         {% endif %}
                         <div class="item-card-body">
                             <div class="item-card-title">{{ item.name }}</div>
+                            <p class="muted">{{ item.category }} · {{ item.condition }}</p>
                             <div class="item-card-meta">
                                 <span>EGP {{ "%.2f"|format(item.price) }}</span>
                                 <span class="rating-badge">

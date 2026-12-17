@@ -14,6 +14,7 @@
             <input id="images" type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple required class="visually-hidden" onchange="updateFileList(this)">
             <small class="muted">Maximum 5 images (JPEG, PNG, WebP · up to 5 MB each)</small>
             <p id="selected-files-label" style="font-size: .85rem; font-weight: 700; color: var(--teal-dark); margin-top: 6px;"></p>
+            <div id="selected-images-preview" class="image-preview-grid" aria-live="polite"></div>
         </div>
 
         <section class="surface" style="padding: 24px;">
@@ -21,6 +22,27 @@
                 <div class="field">
                     <label for="name">Item Name *</label>
                     <input id="name" type="text" name="name" placeholder="Enter item name" value="{{ form_data.get('name', '') }}" maxlength="255" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="category">Category *</label>
+                        <select id="category" name="category" required>
+                            <option value="" disabled {% if not form_data.get('category') %}selected{% endif %}>Select a category</option>
+                            {% for category in categories %}
+                                <option value="{{ category }}" {% if form_data.get('category') == category %}selected{% endif %}>{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="condition">Condition *</label>
+                        <select id="condition" name="condition" required>
+                            <option value="" disabled {% if not form_data.get('condition') %}selected{% endif %}>Select a condition</option>
+                            {% for condition in conditions %}
+                                <option value="{{ condition }}" {% if form_data.get('condition') == condition %}selected{% endif %}>{{ condition }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
 
                 <div class="form-row">
@@ -56,14 +78,70 @@
     </form>
 
     <script>
+        const selectedImageFiles = [];
+        let selectedImagePreviewUrls = [];
+
+        function isDuplicateFile(file, selectedFiles) {
+            return selectedFiles.some(selectedFile =>
+                selectedFile.name === file.name
+                && selectedFile.size === file.size
+                && selectedFile.lastModified === file.lastModified
+            );
+        }
+
+        function syncSelectedFiles(input, files) {
+            const transfer = new DataTransfer();
+            files.forEach(file => transfer.items.add(file));
+            input.files = transfer.files;
+        }
+
         function updateFileList(input) {
             const label = document.getElementById("selected-files-label");
-            if (!input.files || input.files.length === 0) {
-                label.textContent = "";
-                return;
-            }
-            const names = Array.from(input.files).map(f => f.name).join(", ");
-            label.textContent = `${input.files.length} file(s) selected: ${names}`;
+            const preview = document.getElementById("selected-images-preview");
+            let skippedFiles = 0;
+            Array.from(input.files || []).forEach(file => {
+                if (isDuplicateFile(file, selectedImageFiles)) {
+                    return;
+                }
+                if (selectedImageFiles.length === 5) {
+                    skippedFiles += 1;
+                    return;
+                }
+                selectedImageFiles.push(file);
+            });
+
+            syncSelectedFiles(input, selectedImageFiles);
+            selectedImagePreviewUrls.forEach(url => URL.revokeObjectURL(url));
+            selectedImagePreviewUrls = [];
+            preview.replaceChildren();
+
+            label.textContent = skippedFiles
+                ? `Selected ${selectedImageFiles.length} images. The limit is 5.`
+                : selectedImageFiles.length ? `${selectedImageFiles.length} of 5 images selected` : "";
+
+            selectedImageFiles.forEach((file, index) => {
+                const card = document.createElement("div");
+                card.className = "image-preview-card";
+
+                const image = document.createElement("img");
+                image.src = URL.createObjectURL(file);
+                selectedImagePreviewUrls.push(image.src);
+                image.alt = file.name;
+
+                const removeButton = document.createElement("button");
+                removeButton.type = "button";
+                removeButton.className = "image-remove-button";
+                removeButton.setAttribute("aria-label", `Remove ${file.name}`);
+                removeButton.textContent = "×";
+                removeButton.addEventListener("click", () => {
+                    selectedImageFiles.splice(index, 1);
+                    syncSelectedFiles(input, selectedImageFiles);
+                    updateFileList(input);
+                });
+
+                card.append(image, removeButton);
+                preview.append(card);
+            });
         }
     </script>
 {% endblock %}

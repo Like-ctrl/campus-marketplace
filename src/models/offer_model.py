@@ -6,6 +6,7 @@ from httpx import RequestError
 from postgrest.exceptions import APIError
 
 from models.db import SupabaseConfigurationError, get_supabase_client
+from models.item_model import ItemModel
 
 DB_ERRORS = (APIError, RequestError, SupabaseConfigurationError)
 MAX_OFFER_PRICE = Decimal("99999999.99")
@@ -85,6 +86,28 @@ class OfferModel:
         return offer
 
     @staticmethod
+    def _addItemThumbnails(client, item_map: dict):
+        item_ids = list(item_map)
+        if not item_ids:
+            return
+        try:
+            image_rows = (
+                client.table("ItemImage")
+                .select("IID,ImageURL")
+                .in_("IID", item_ids)
+                .execute()
+                .data
+                or []
+            )
+        except DB_ERRORS:
+            image_rows = []
+
+        for image in image_rows:
+            item = item_map.get(str(image["IID"]))
+            if item and not item.get("thumbnail_url"):
+                item["thumbnail_url"] = ItemModel.getImageUrl(image["ImageURL"])
+
+    @staticmethod
     def createOffer(uid: str, iid: str, fields: dict):
         try:
             client = get_supabase_client()
@@ -112,24 +135,26 @@ class OfferModel:
             return None, error
 
         try:
-            existing = (
+            active_offer = (
                 client.table("Offer")
                 .select("status")
                 .eq("UID", uid)
                 .eq("IID", iid)
+                .in_("status", ["Pending", "Counteroffered", "Accepted"])
                 .limit(1)
                 .execute()
             )
         except DB_ERRORS:
             return None, "Could not check existing offers. Please try again."
 
-        if existing.data:
+        if active_offer.data:
             return None, "You have already submitted an offer for this item."
 
         now = datetime.now(timezone.utc)
         record = {
             **clean,
             "UID": uid,
+            "LastActorUID": uid,
             "IID": iid,
             "status": "Pending",
             "send_year": now.year,
@@ -148,12 +173,63 @@ class OfferModel:
         return True, None
 
     @staticmethod
+    def _addOfferParticipants(client, offers: list, uid: str):
+        if not offers:
+            return offers, None
+
+        item_ids = list({str(offer["IID"]) for offer in offers})
+        try:
+            item_rows = (
+                client.table("Item")
+                .select("IID,UID,name,category,condition,price,status")
+                .in_("IID", item_ids)
+                .execute()
+                .data
+                or []
+            )
+        except DB_ERRORS:
+            return [], "Could not load item details for these offers."
+
+        item_map = {str(item["IID"]): item for item in item_rows}
+        OfferModel._addItemThumbnails(client, item_map)
+        participant_ids = {str(offer["UID"]) for offer in offers}
+        participant_ids.update(str(item["UID"]) for item in item_rows)
+        try:
+            participants = (
+                client.table("User")
+                .select("UID,Fname,LName,email,PhoneNumber")
+                .in_("UID", list(participant_ids))
+                .execute()
+                .data
+                if participant_ids else []
+            )
+        except DB_ERRORS:
+            participants = []
+
+        user_map = {str(user["UID"]): user for user in participants}
+        for offer in offers:
+            item = item_map.get(str(offer["IID"]))
+            buyer = user_map.get(str(offer["UID"]))
+            seller = user_map.get(str(item["UID"])) if item else None
+            offer["item"] = item
+            offer["buyer"] = buyer
+            offer["seller"] = seller
+            offer["sent_by_current"] = str(offer.get("LastActorUID")) == str(uid)
+            offer["sent_as_seller"] = bool(offer["sent_by_current"] and item and str(item["UID"]) == str(uid))
+            offer["received_as_buyer"] = bool(not offer["sent_by_current"] and str(offer["UID"]) == str(uid))
+            current_is_buyer = str(offer["UID"]) == str(uid)
+            offer["other_user"] = seller if current_is_buyer else buyer
+            offer["other_role"] = "Seller" if current_is_buyer else "Buyer"
+            OfferModel._addDisplayFields(offer)
+        return offers, None
+
+    @staticmethod
     def getOffersBySeller(uid: str):
         try:
             client = get_supabase_client()
             item_rows = (
                 client.table("Item")
-                .select("IID,name,price,status")
+                .select("IID")
                 .eq("UID", uid)
                 .execute()
                 .data
@@ -162,23 +238,24 @@ class OfferModel:
         except DB_ERRORS:
             return [], "Could not load your listings."
 
-        if not item_rows:
-            return [], None
-
-        item_map = {str(row["IID"]): row for row in item_rows}
-        item_ids = list(item_map.keys())
-
+        item_ids = [str(row["IID"]) for row in item_rows]
+        received_offers = []
         try:
-            offers = (
+            if item_ids:
+                received_offers.extend(
+                    client.table("Offer")
+                    .select("*")
+                    .in_("IID", item_ids)
+                    .neq("LastActorUID", uid)
+                    .execute()
+                    .data
+                    or []
+                )
+            received_offers.extend(
                 client.table("Offer")
                 .select("*")
-                .in_("IID", item_ids)
-                .order("send_year", desc=True)
-                .order("send_month", desc=True)
-                .order("send_day", desc=True)
-                .order("send_hour", desc=True)
-                .order("send_minute", desc=True)
-                .order("send_second", desc=True)
+                .eq("UID", uid)
+                .neq("LastActorUID", uid)
                 .execute()
                 .data
                 or []
@@ -186,26 +263,16 @@ class OfferModel:
         except DB_ERRORS:
             return [], "Could not load received offers."
 
-        buyer_ids = list({str(row["UID"]) for row in offers})
-        try:
-            buyer_rows = (
-                client.table("User")
-                .select("UID,Fname,LName,email")
-                .in_("UID", buyer_ids)
-                .execute()
-                .data
-                if buyer_ids else []
-            )
-        except DB_ERRORS:
-            buyer_rows = []
-
-        buyer_map = {str(row["UID"]): row for row in buyer_rows}
-        for offer in offers:
-            offer["buyer"] = buyer_map.get(str(offer["UID"]))
-            offer["item"] = item_map.get(str(offer["IID"]))
-            OfferModel._addDisplayFields(offer)
-
-        return offers, None
+        unique = {str(offer["OfferID"]): offer for offer in received_offers}
+        offers = list(unique.values())
+        offers.sort(
+            key=lambda offer: tuple(
+                int(offer.get(field) or 0)
+                for field in ("send_year", "send_month", "send_day", "send_hour", "send_minute", "send_second")
+            ),
+            reverse=True,
+        )
+        return OfferModel._addOfferParticipants(client, offers, uid)
 
     @staticmethod
     def getOffersByBuyer(uid: str):
@@ -214,7 +281,7 @@ class OfferModel:
             offers = (
                 client.table("Offer")
                 .select("*")
-                .eq("UID", uid)
+                .eq("LastActorUID", uid)
                 .order("send_year", desc=True)
                 .order("send_month", desc=True)
                 .order("send_day", desc=True)
@@ -228,44 +295,7 @@ class OfferModel:
         except DB_ERRORS:
             return [], "Could not load sent offers."
 
-        if not offers:
-            return [], None
-
-        item_ids = list({str(row["IID"]) for row in offers})
-        try:
-            item_rows = (
-                client.table("Item")
-                .select("IID,UID,name,price,status")
-                .in_("IID", item_ids)
-                .execute()
-                .data
-                or []
-            )
-        except DB_ERRORS:
-            return [], "Could not load item details for your offers."
-
-        item_map = {str(row["IID"]): row for row in item_rows}
-        seller_ids = list({str(row["UID"]) for row in item_rows})
-        try:
-            seller_rows = (
-                client.table("User")
-                .select("UID,Fname,LName,email")
-                .in_("UID", seller_ids)
-                .execute()
-                .data
-                if seller_ids else []
-            )
-        except DB_ERRORS:
-            seller_rows = []
-
-        seller_map = {str(row["UID"]): row for row in seller_rows}
-        for offer in offers:
-            item = item_map.get(str(offer["IID"]))
-            offer["item"] = item
-            offer["seller"] = seller_map.get(str(item["UID"])) if item else None
-            OfferModel._addDisplayFields(offer)
-
-        return offers, None
+        return OfferModel._addOfferParticipants(client, offers, uid)
 
     @staticmethod
     def getOfferByBuyer(uid: str, iid: str):
@@ -276,6 +306,7 @@ class OfferModel:
                 .select("*")
                 .eq("UID", uid)
                 .eq("IID", iid)
+                .eq("status", "Pending")
                 .limit(1)
                 .execute()
             )
@@ -287,6 +318,26 @@ class OfferModel:
 
         offer = OfferModel._addDisplayFields(res.data[0])
         return offer, None
+
+    @staticmethod
+    def getOffer(iid: str, buyer_uid: str):
+        try:
+            res = (
+                get_supabase_client()
+                .table("Offer")
+                .select("*")
+                .eq("UID", buyer_uid)
+                .eq("IID", iid)
+                .in_("status", ["Pending", "Counteroffered"])
+                .limit(1)
+                .execute()
+            )
+        except DB_ERRORS:
+            return None, "Could not load the offer."
+
+        if not res.data:
+            return None, "Offer not found."
+        return OfferModel._addDisplayFields(res.data[0]), None
 
     @staticmethod
     def updateOffer(uid: str, iid: str, fields: dict):
@@ -337,57 +388,96 @@ class OfferModel:
         return None
 
     @staticmethod
-    def cancelOffer(uid: str, iid: str):
+    def cancelOffer(uid: str, buyer_uid: str, iid: str):
         try:
             updated = (
                 get_supabase_client()
                 .table("Offer")
                 .update({"status": "Canceled"})
-                .eq("UID", uid)
+                .eq("UID", buyer_uid)
                 .eq("IID", iid)
-                .eq("status", "Pending")
-                .select("UID")
+                .eq("LastActorUID", uid)
+                .in_("status", ["Pending", "Counteroffered"])
+                .select("OfferID")
                 .execute()
             )
         except DB_ERRORS:
             return "Could not cancel the offer. Please try again."
 
         if not updated.data:
-            return "Only pending offers can be canceled."
+            return "Only the sender of the current offer or counteroffer can cancel it."
 
         return None
 
     @staticmethod
-    def respondToOffer(seller_uid: str, buyer_uid: str, iid: str, decision: str):
-        if decision not in ("accept", "reject"):
+    def respondToOffer(actor_uid: str, buyer_uid: str, iid: str, decision: str, fields: dict | None = None):
+        if decision not in ("accept", "reject", "counter"):
             return "Choose a valid response."
+
+        counter_terms = {}
+        if decision == "counter":
+            try:
+                item_res = (
+                    get_supabase_client()
+                    .table("Item")
+                    .select("price,negotiation,status")
+                    .eq("IID", iid)
+                    .limit(1)
+                    .execute()
+                )
+            except DB_ERRORS:
+                return "Could not load the item. Please try again."
+
+            if not item_res.data:
+                return "Item not found."
+            item = item_res.data[0]
+            if item["status"] != "Available":
+                return "This item is no longer available for counteroffers."
+
+            counter_terms, error = OfferModel._validateFields(fields or {}, item)
+            if error:
+                return error
 
         try:
             result = get_supabase_client().rpc(
                 "respond_to_offer",
                 {
-                    "p_seller_uid": seller_uid,
+                    "p_actor_uid": actor_uid,
                     "p_buyer_uid": buyer_uid,
                     "p_item_id": iid,
                     "p_decision": decision,
+                    "p_price": counter_terms.get("price"),
+                    "p_location": counter_terms.get("location"),
+                    "p_note": counter_terms.get("note"),
+                    "p_meeting_year": counter_terms.get("meeting_year"),
+                    "p_meeting_month": counter_terms.get("meeting_month"),
+                    "p_meeting_day": counter_terms.get("meeting_day"),
+                    "p_meeting_hour": counter_terms.get("meeting_hour"),
+                    "p_meeting_minute": counter_terms.get("meeting_minute"),
                 },
             ).execute()
         except APIError as err:
             message = str(err).upper()
             if "ITEM_NOT_FOUND" in message:
                 return "Item not found."
-            if "NOT_ITEM_OWNER" in message:
-                return "You can only respond to offers on your own listings."
+            if "NOT_OFFER_PARTICIPANT" in message:
+                return "You are not a participant in this offer."
             if "OFFER_NOT_FOUND" in message:
                 return "Offer not found."
-            if "OFFER_NOT_PENDING" in message:
-                return "This offer is no longer pending."
+            if "OFFER_NOT_YOUR_TURN" in message:
+                return "This offer is no longer waiting for your response."
             if "ITEM_NOT_AVAILABLE" in message:
-                return "This item is no longer available to accept another offer."
+                return "This item is no longer available for this response."
+            if "INVALID_DECISION" in message:
+                return "Choose a valid response."
+            if "INVALID_COUNTER_TERMS" in message:
+                return "Enter valid counteroffer terms."
+            if "FIXED_PRICE" in message:
+                return "This item has a fixed price. Keep the listed price."
             return "Could not respond to the offer. Please try again."
         except (RequestError, SupabaseConfigurationError):
             return "Could not connect to the database. Please try again."
 
-        if result.data not in ("Accepted", "Rejected"):
+        if result.data not in ("Accepted", "Rejected", "Counteroffered", "Pending"):
             return "The offer response could not be confirmed. Please refresh and try again."
         return None
