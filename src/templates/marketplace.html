@@ -1,20 +1,35 @@
 {% extends 'base.html' %}
 
 {% block content %}
-    <section class="market-hero" aria-labelledby="market-heading">
-        <div class="hero-content">
-            <h1 id="market-heading">Find what you need on campus</h1>
-            <p>Browse textbooks, lab equipment, and everyday essentials from fellow students.</p>
-            <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}">
+    {% if not show_all %}
+        <section class="market-hero" aria-labelledby="market-heading">
+            <div class="hero-content">
+                <h1 id="market-heading">Find what you need on campus</h1>
+                <p>Browse textbooks, lab equipment, and everyday essentials from fellow students.</p>
+                <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}">
+                    <label class="visually-hidden" for="market-search">Search items</label>
+                    <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
+                    <button class="market-button market-button-primary" type="submit">Search</button>
+                </form>
+                {% if keyword %}
+                    <p class="hero-note">Showing results for "{{ keyword }}" · <a href="{{ url_for('home') }}">Clear search</a></p>
+                {% endif %}
+            </div>
+        </section>
+    {% else %}
+        <div class="section-header-row" style="margin-bottom: 18px; flex-wrap: wrap;">
+            <div class="page-heading" style="margin-bottom: 0;">
+                <h1>Browse Items</h1>
+                <p class="muted">All available listings on campus.</p>
+            </div>
+            <form class="hero-search" role="search" method="GET" action="{{ url_for('home') }}" style="margin: 0; max-width: 380px; width: 100%;">
+                <input type="hidden" name="view" value="all">
                 <label class="visually-hidden" for="market-search">Search items</label>
                 <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
                 <button class="market-button market-button-primary" type="submit">Search</button>
             </form>
-            {% if keyword %}
-                <p class="hero-note">Showing results for "{{ keyword }}" · <a href="{{ url_for('home') }}">Clear search</a></p>
-            {% endif %}
         </div>
-    </section>
+    {% endif %}
 
     <div class="category-bar" aria-label="Category filters">
         <a href="{{ url_for('home', q=keyword or None, sort=sort) }}"

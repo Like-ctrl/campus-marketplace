@@ -21,13 +21,13 @@ body {
 }
 a { color: var(--teal-dark); }
 a:hover { color: var(--teal); }
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
     outline: 3px solid #18a5c6;
     outline-offset: 3px;
 }
 h1, h2, h3, h4 { line-height: 1.17; letter-spacing: -.025em; }
 h1, h2, h3, h4, p, dl, dd { margin: 0; }
-button, input, textarea { font: inherit; }
+button, input, textarea, select { font: inherit; }
 .muted { color: var(--muted); }
 .full-width { width: 100%; }
 .visually-hidden {
@@ -146,8 +146,10 @@ button, input, textarea { font: inherit; }
 }
 .hero-search input { flex: 1; min-width: 0; padding: 8px 10px; border: 0; border-radius: 6px; background: white; }
 .market-hero .hero-note { margin-top: 8px; font-size: .82rem; }
-.category-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 20px 32px; }
+.category-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 20px 24px; }
 .category-pill {
+    display: inline-flex;
+    align-items: center;
     padding: 7px 12px;
     background: white;
     color: var(--muted);
@@ -155,9 +157,72 @@ button, input, textarea { font: inherit; }
     border-radius: 999px;
     font-size: .86rem;
     font-weight: 650;
-    cursor: not-allowed;
+    text-decoration: none;
 }
+.category-pill:hover { border-color: #9fc3ce; color: var(--teal-dark); }
 .category-pill-selected { background: var(--teal-light); color: var(--teal-dark); }
+
+/* Catalog Filters & Sort Panel */
+.catalog-filter-panel {
+    margin: 0 0 24px;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+}
+.catalog-filter-panel > summary {
+    color: var(--teal-dark);
+    font-weight: 750;
+    cursor: pointer;
+    list-style-position: inside;
+}
+.catalog-filter-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr minmax(170px, .6fr);
+    align-items: start;
+    gap: 18px;
+    padding-top: 18px;
+    margin-top: 14px;
+    border-top: 1px solid var(--line);
+}
+.filter-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.filter-group legend {
+    margin-bottom: 8px;
+    font-size: .88rem;
+    font-weight: 750;
+    color: var(--ink);
+}
+.filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+.filter-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: .87rem;
+    cursor: pointer;
+}
+.filter-options input {
+    accent-color: var(--teal);
+}
+.catalog-sort-field {
+    align-self: start;
+}
+.filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 .account-section h2 { font-size: 1.3rem; font-weight: 750; margin-bottom: 15px; }
 
 .tab-list { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px 12px; padding-inline: 18px; border-bottom: 1px solid var(--line); }
@@ -197,7 +262,7 @@ button, input, textarea { font: inherit; }
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field label { font-size: .87rem; font-weight: 700; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
     min-width: 0;
     width: 100%;
     min-height: 44px;
@@ -257,6 +322,8 @@ button, input, textarea { font: inherit; }
 @media (max-width: 700px) {
     .page { padding-block: 24px 42px; }
     .profile-layout, .auth-shell { grid-template-columns: 1fr; }
+    .catalog-filter-form { grid-template-columns: 1fr; }
+    .filter-actions { grid-column: auto; }
     .auth-main { min-height: auto; padding: 18px 14px; }
     .auth-brand { padding: 26px; }
     .auth-brand-name + p { margin-top: 10px; }
@@ -274,8 +341,6 @@ button, input, textarea { font: inherit; }
     .tab-list span, .tab-list button { min-height: 43px; font-size: .82rem; }
     .form-row { grid-template-columns: 1fr; }
 }
-
- 
 
 .section-header-row {
     display: flex;
@@ -444,4 +509,21 @@ button, input, textarea { font: inherit; }
 }
 @media (max-width: 520px) {
     .catalog-grid, .detail-actions { grid-template-columns: 1fr; }
+}
+
+/* Profile tab switching animation */
+.profile-tab-btn {
+    cursor: pointer;
+}
+.profile-tab-btn:hover {
+    color: var(--teal-dark);
+}
+.profile-tab-panel {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .22s ease, transform .22s ease;
+}
+.profile-tab-panel.is-active {
+    opacity: 1;
+    transform: translateY(0);
 }
