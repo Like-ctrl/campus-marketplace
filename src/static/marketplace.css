@@ -653,7 +653,6 @@ body.modal-open { overflow: hidden; }
     opacity: 1;
 }
 
-/* Roblox-style Search Suggest Dropdown */
 .search-wrap {
     position: relative;
     z-index: 30;
