@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}People Search | UniMarket{% endblock %}
+
+{% block content %}
+    <div class="section-header-row" style="margin-bottom: 18px; flex-wrap: wrap;">
+        <div class="page-heading" style="margin-bottom: 0;">
+            <h1>People</h1>
+            <p class="muted">
+                {% if keyword %}Students matching "{{ keyword }}"{% else %}Search for fellow students on campus.{% endif %}
+            </p>
+        </div>
+        <form class="hero-search" role="search" method="GET" action="{{ url_for('user.search_users') }}" style="margin: 0; max-width: 380px; width: 100%;">
+            <label class="visually-hidden" for="people-search">Search people</label>
+            <input id="people-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search students by name">
+            <button class="market-button market-button-primary" type="submit">Search</button>
+        </form>
+    </div>
+
+    {% if users %}
+        <div class="catalog-grid">
+            {% for u in users %}
+                <a class="surface item-card" href="{{ url_for('user.public_profile', uid=u.UID) }}" style="padding: 18px; align-items: center; text-align: center; gap: 10px;">
+                    {% if u.picture_url %}
+                        <img class="avatar public-profile-avatar" src="{{ u.picture_url }}" alt="{{ u.full_name }}">
+                    {% else %}
+                        <div class="avatar public-profile-avatar">{{ (u.Fname[:1] ~ u.LName[:1])|upper }}</div>
+                    {% endif %}
+                    <div class="item-card-title">{{ u.full_name }}</div>
+                    <span class="rating-badge">
+                        {% if u.Urating %}★ {{ "%.1f"|format(u.Urating) }}{% else %}★ New{% endif %}
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+    {% elif keyword %}
+        <div class="surface" style="padding: 36px; text-align: center;">
+            <h3>No students found</h3>
+            <p class="muted" style="margin-top: 8px;">Try a different name or <a href="{{ url_for('home', view='all', q=keyword) }}">search "{{ keyword }}" in Items</a>.</p>
+        </div>
+    {% endif %}
+{% endblock %}

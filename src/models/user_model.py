@@ -55,6 +55,7 @@ class UserModel:
             return None, "Registration is temporarily unavailable."
 
         return str(response.data[0]["UID"]), None
+
     @staticmethod
     def verifyLogin(email: str, password: str):
         email = email.strip().lower()
@@ -121,6 +122,32 @@ class UserModel:
         profile = response.data[0]
         profile["UID"] = str(profile["UID"])
         return profile, None
+
+    @staticmethod
+    def searchUsers(keyword: str, limit: int = 6):
+        kw = keyword.strip()
+        if not kw:
+            return [], None
+
+        safe_kw = kw.replace(",", " ")
+        try:
+            response = (
+                get_supabase_client()
+                .table("User")
+                .select("UID,Fname,LName,ProfilePicture,Urating")
+                .or_(f"Fname.ilike.%{safe_kw}%,LName.ilike.%{safe_kw}%")
+                .limit(limit)
+                .execute()
+            )
+        except (APIError, RequestError, SupabaseConfigurationError):
+            return [], "Could not search users."
+
+        users = response.data or []
+        for user in users:
+            user["UID"] = str(user["UID"])
+            user["full_name"] = f"{user.get('Fname', '')} {user.get('LName', '')}".strip()
+            user["picture_url"] = UserModel.getProfilePictureUrl(user.get("ProfilePicture"))
+        return users, None
 
     @staticmethod
     def updateProfile(uid: str, fields: dict, saved_picture, upload, remove_picture: bool):

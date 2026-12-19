@@ -116,7 +116,6 @@ button, input, textarea, select { font: inherit; }
 body.modal-open { overflow: hidden; }
 
 .market-hero {
-    overflow: hidden;
     position: relative;
     border: 1px solid #cbe6ee;
     border-radius: 22px;
@@ -138,6 +137,7 @@ body.modal-open { overflow: hidden; }
     bottom: -400px;
     color: rgba(0, 115, 141, .13);
     box-shadow: 0 0 0 40px rgba(0, 115, 141, .04), 0 0 0 88px rgba(0, 115, 141, .035);
+    clip-path: inset(0 310px 400px 0 round 22px);
 }
 .hero-content { position: relative; max-width: 760px; margin-inline: auto; }
 .market-hero h1 { font-size: clamp(2rem, 5vw, 3.65rem); font-weight: 800; letter-spacing: -.055em; text-wrap: balance; }
@@ -651,4 +651,52 @@ body.modal-open { overflow: hidden; }
 .page-progress.is-loading {
     width: 75%;
     opacity: 1;
+}
+
+/* Roblox-style Search Suggest Dropdown */
+.search-wrap {
+    position: relative;
+    z-index: 30;
+}
+.search-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 200;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    text-align: left;
+}
+.search-suggest-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: .92rem;
+    font-weight: 600;
+}
+.search-suggest-item:hover {
+    background: var(--teal-light);
+    color: var(--teal-dark);
+}
+.search-suggest-avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    font-size: .8rem;
+}
+.search-suggest-meta {
+    margin-left: auto;
+    font-size: .8rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+.search-suggest-divider {
+    border-top: 1px solid var(--line);
 }

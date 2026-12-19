@@ -130,6 +130,107 @@
                 bar.classList.add("is-loading");
             }
         });
+
+        const marketSearchInput = document.getElementById("market-search");
+        if (marketSearchInput) {
+            const form = marketSearchInput.closest("form");
+            form.classList.add("search-wrap");
+
+            const dropdown = document.createElement("div");
+            dropdown.className = "search-dropdown";
+            dropdown.hidden = true;
+            form.appendChild(dropdown);
+
+            let debounceTimer = null;
+
+            const renderDropdown = (query, users) => {
+                dropdown.innerHTML = "";
+                if (!query) {
+                    dropdown.hidden = true;
+                    return;
+                }
+
+                users.forEach(user => {
+                    const a = document.createElement("a");
+                    a.className = "search-suggest-item";
+                    a.href = user.url;
+
+                    if (user.picture_url) {
+                        const img = document.createElement("img");
+                        img.className = "avatar search-suggest-avatar";
+                        img.src = user.picture_url;
+                        img.alt = user.name;
+                        a.appendChild(img);
+                    } else {
+                        const av = document.createElement("div");
+                        av.className = "avatar search-suggest-avatar";
+                        av.textContent = user.name.split(" ").map(p => p[0] || "").join("").slice(0, 2).toUpperCase();
+                        a.appendChild(av);
+                    }
+
+                    const name = document.createElement("span");
+                    name.textContent = user.name;
+                    a.appendChild(name);
+
+                    const meta = document.createElement("span");
+                    meta.className = "search-suggest-meta";
+                    meta.textContent = user.rating ? `★ ${Number(user.rating).toFixed(1)}` : "★ New";
+                    a.appendChild(meta);
+
+                    dropdown.appendChild(a);
+                });
+
+                const itemsLink = document.createElement("a");
+                itemsLink.className = "search-suggest-item" + (users.length ? " search-suggest-divider" : "");
+                itemsLink.href = `/?view=all&q=${encodeURIComponent(query)}`;
+                itemsLink.textContent = `Search "${query}" in Items`;
+                dropdown.appendChild(itemsLink);
+
+                const peopleLink = document.createElement("a");
+                peopleLink.className = "search-suggest-item";
+                peopleLink.href = `/users?q=${encodeURIComponent(query)}`;
+                peopleLink.textContent = `Search "${query}" in People`;
+                dropdown.appendChild(peopleLink);
+
+                dropdown.hidden = false;
+            };
+
+            marketSearchInput.addEventListener("input", () => {
+                const query = marketSearchInput.value.trim();
+                clearTimeout(debounceTimer);
+                if (!query) {
+                    dropdown.hidden = true;
+                    return;
+                }
+                if (query.length < 2) {
+                    renderDropdown(query, []);
+                    return;
+                }
+                debounceTimer = setTimeout(async () => {
+                    try {
+                        const res = await fetch(`/api/search-suggest?q=${encodeURIComponent(query)}`);
+                        const data = res.ok ? await res.json() : { users: [] };
+                        if (marketSearchInput.value.trim() === query) {
+                            renderDropdown(query, data.users || []);
+                        }
+                    } catch {
+                        renderDropdown(query, []);
+                    }
+                }, 200);
+            });
+
+            document.addEventListener("click", event => {
+                if (!form.contains(event.target)) {
+                    dropdown.hidden = true;
+                }
+            });
+
+            marketSearchInput.addEventListener("keydown", event => {
+                if (event.key === "Escape") {
+                    dropdown.hidden = true;
+                }
+            });
+        }
     </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 from secrets import compare_digest, token_urlsafe
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 from models.item_model import ITEM_CATEGORIES, ITEM_CONDITIONS, ItemModel
 from models.user_model import MAX_PICTURE_BYTES, UserModel
@@ -14,6 +14,43 @@ def require_profile_token():
     submitted_token = request.form.get("csrf_token", "")
     if not token or not compare_digest(token.encode(), submitted_token.encode()):
         abort(400)
+
+
+@user_bp.get("/api/search-suggest")
+def search_suggest():
+    if not session.get("UID"):
+        return jsonify({"users": []}), 401
+
+    keyword = request.args.get("q", "").strip()
+    if len(keyword) < 2:
+        return jsonify({"users": []})
+
+    users, _ = UserModel.searchUsers(keyword, limit=4)
+    return jsonify({
+        "users": [
+            {
+                "uid": user["UID"],
+                "name": user["full_name"],
+                "rating": user.get("Urating"),
+                "picture_url": user.get("picture_url"),
+                "url": url_for("user.public_profile", uid=user["UID"]),
+            }
+            for user in users
+        ]
+    })
+
+
+@user_bp.get("/users")
+def search_users():
+    if not session.get("UID"):
+        return redirect(url_for("auth.login"))
+
+    keyword = request.args.get("q", "").strip()
+    users, error = UserModel.searchUsers(keyword, limit=50) if keyword else ([], None)
+    if error:
+        flash(error, "danger")
+
+    return render_template("users_search.html", users=users, keyword=keyword)
 
 
 @user_bp.get("/users/<uid>")
