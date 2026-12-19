@@ -5,7 +5,7 @@ from controllers.user_controller import user_bp
 from controllers.item_controller import item_bp
 from controllers.offer_controller import offer_bp
 from controllers.review_controller import review_bp
-from models.item_model import ITEM_CATEGORIES, ItemModel
+from models.item_model import ITEM_CATEGORIES, ITEM_CONDITIONS, ItemModel
 
 
 app = Flask(__name__)
@@ -47,6 +47,7 @@ def home():
         "marketplace.html",
         items=items,
         keyword=keyword,
+        show_all=show_all,
         listing_error=error,
         categories=ITEM_CATEGORIES,
         conditions=ITEM_CONDITIONS,

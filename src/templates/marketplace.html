@@ -27,68 +27,72 @@
                 <label class="visually-hidden" for="market-search">Search items</label>
                 <input id="market-search" type="search" name="q" value="{{ keyword or '' }}" placeholder="Search for an item">
                 {% for category in selected_categories %}<input type="hidden" name="category" value="{{ category }}">{% endfor %}
+                {% for condition in selected_conditions %}<input type="hidden" name="condition" value="{{ condition }}">{% endfor %}
+                {% if sort and sort != 'newest' %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
                 <button class="market-button market-button-primary" type="submit">Search</button>
             </form>
         </div>
     {% endif %}
 
     <div class="category-bar" aria-label="Category filters">
-        <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None, sort=sort) }}"
+        <a href="{{ url_for('home', view='all', q=keyword or None, sort=sort) }}"
            class="category-pill{% if not selected_categories %} category-pill-selected{% endif %}">All Items</a>
         {% for category in categories %}
-            <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None, category=category, sort=sort) }}"
+            <a href="{{ url_for('home', view='all', q=keyword or None, category=category, sort=sort) }}"
                class="category-pill{% if category in selected_categories %} category-pill-selected{% endif %}">{{ category }}</a>
         {% endfor %}
     </div>
 
-    <details class="catalog-filter-panel"{% if selected_categories or selected_conditions or sort != 'newest' %} open{% endif %}>
-        <summary>Filters &amp; Sort</summary>
-        <form class="catalog-filter-form" method="GET" action="{{ url_for('home') }}">
-            {% if show_all %}<input type="hidden" name="view" value="all">{% endif %}
-            {% if keyword %}<input type="hidden" name="q" value="{{ keyword }}">{% endif %}
+    {% if show_all %}
+        <details class="catalog-filter-panel"{% if selected_categories or selected_conditions or sort != 'newest' %} open{% endif %}>
+            <summary>Filters &amp; Sort</summary>
+            <form class="catalog-filter-form" method="GET" action="{{ url_for('home') }}">
+                <input type="hidden" name="view" value="all">
+                {% if keyword %}<input type="hidden" name="q" value="{{ keyword }}">{% endif %}
 
-            <fieldset class="filter-group">
-                <legend>Category</legend>
-                <div class="filter-options">
-                    {% for category in categories %}
-                        <label>
-                            <input type="checkbox" name="category" value="{{ category }}"
-                                   {% if category in selected_categories %}checked{% endif %}>
-                            {{ category }}
-                        </label>
-                    {% endfor %}
+                <fieldset class="filter-group">
+                    <legend>Category</legend>
+                    <div class="filter-options">
+                        {% for category in categories %}
+                            <label>
+                                <input type="checkbox" name="category" value="{{ category }}"
+                                       {% if category in selected_categories %}checked{% endif %}>
+                                {{ category }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <fieldset class="filter-group">
+                    <legend>Condition</legend>
+                    <div class="filter-options">
+                        {% for condition in conditions %}
+                            <label>
+                                <input type="checkbox" name="condition" value="{{ condition }}"
+                                       {% if condition in selected_conditions %}checked{% endif %}>
+                                {{ condition }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <div class="field catalog-sort-field">
+                    <label for="catalog-sort">Sort by</label>
+                    <select id="catalog-sort" name="sort">
+                        <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+                        <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Oldest first</option>
+                        <option value="price_asc"{% if sort == 'price_asc' %} selected{% endif %}>Price: Low to High</option>
+                        <option value="price_desc"{% if sort == 'price_desc' %} selected{% endif %}>Price: High to Low</option>
+                    </select>
                 </div>
-            </fieldset>
 
-            <fieldset class="filter-group">
-                <legend>Condition</legend>
-                <div class="filter-options">
-                    {% for condition in conditions %}
-                        <label>
-                            <input type="checkbox" name="condition" value="{{ condition }}"
-                                   {% if condition in selected_conditions %}checked{% endif %}>
-                            {{ condition }}
-                        </label>
-                    {% endfor %}
+                <div class="filter-actions">
+                    <button type="submit" class="market-button market-button-primary">Apply Filters</button>
+                    <a href="{{ url_for('home', view='all', q=keyword or None) }}" class="market-button market-button-secondary">Reset</a>
                 </div>
-            </fieldset>
-
-            <div class="field catalog-sort-field">
-                <label for="catalog-sort">Sort by</label>
-                <select id="catalog-sort" name="sort">
-                    <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
-                    <option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Oldest first</option>
-                    <option value="price_asc"{% if sort == 'price_asc' %} selected{% endif %}>Price: Low to High</option>
-                    <option value="price_desc"{% if sort == 'price_desc' %} selected{% endif %}>Price: High to Low</option>
-                </select>
-            </div>
-
-            <div class="filter-actions">
-                <button type="submit" class="market-button market-button-primary">Apply Filters</button>
-                <a href="{{ url_for('home', view='all' if show_all else None, q=keyword or None) }}" class="market-button market-button-secondary">Reset</a>
-            </div>
-        </form>
-    </details>
+            </form>
+        </details>
+    {% endif %}
 
     <section aria-labelledby="recent-heading">
         <div class="section-header-row">
