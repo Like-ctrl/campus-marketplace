@@ -7,6 +7,7 @@
     <link href="{{ url_for('static', filename='marketplace.css') }}" rel="stylesheet">
 </head>
 <body class="{% block body_class %}{% endblock %}">
+    <div id="page-progress" class="page-progress" aria-hidden="true"></div>
     <a class="skip-link" href="#main-content">Skip to content</a>
     {% if session.get('UID') and request.blueprint != 'auth' %}
         <header class="site-header">
@@ -116,6 +117,17 @@
                     ? acceptConfirmButton
                     : cancelConfirmButton;
                 nextButton.focus();
+            }
+        });
+
+        document.addEventListener("click", event => {
+            const link = event.target.closest("a[href]");
+            if (!link || link.target === "_blank" || link.getAttribute("href").startsWith("#")) {
+                return;
+            }
+            const bar = document.getElementById("page-progress");
+            if (bar) {
+                bar.classList.add("is-loading");
             }
         });
     </script>

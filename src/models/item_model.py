@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
+import time
 from uuid import uuid4
 
 from httpx import RequestError
@@ -40,6 +41,8 @@ ITEM_CONDITIONS = [
 ]
 DB_ERRORS = (APIError, RequestError, SupabaseConfigurationError)
 STORAGE_ERRORS = (StorageException, RequestError, SupabaseConfigurationError)
+_SIGNED_URL_CACHE: dict[str, tuple[str, float]] = {}
+_SIGNED_URL_TTL_SECONDS = 240  # Cache for 4 minutes (Supabase URLs expire in 5 minutes)
 
 
 class ItemImageError(Exception):
@@ -596,8 +599,16 @@ class ItemModel:
     def getImageUrl(path: str):
         if not path:
             return None
+
+        now = time.time()
+        cached = _SIGNED_URL_CACHE.get(path)
+        if cached and cached[1] > now:
+            return cached[0]
+
         try:
-            return ItemModel._bucket().create_signed_url(path, 300)["signedURL"]
+            signed_url = ItemModel._bucket().create_signed_url(path, 300)["signedURL"]
+            _SIGNED_URL_CACHE[path] = (signed_url, now + _SIGNED_URL_TTL_SECONDS)
+            return signed_url
         except STORAGE_ERRORS:
             return None
 
@@ -624,6 +635,7 @@ class ItemModel:
     @staticmethod
     def _deleteStorageFile(path: str):
         if path:
+            _SIGNED_URL_CACHE.pop(path, None)
             try:
                 ItemModel._bucket().remove([path])
             except STORAGE_ERRORS:
