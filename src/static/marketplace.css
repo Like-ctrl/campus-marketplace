@@ -595,3 +595,44 @@ body.modal-open { overflow: hidden; }
     opacity: 1;
     transform: translateY(0);
 }
+
+/* Smooth Page Transitions */
+@view-transition {
+    navigation: auto;
+}
+
+/* Keep the header stationary during page swaps */
+.site-header {
+    view-transition-name: site-header;
+}
+
+::view-transition-old(root) {
+    animation: 150ms cubic-bezier(0.4, 0, 1, 1) both pageFadeOut;
+}
+
+::view-transition-new(root) {
+    animation: 220ms cubic-bezier(0, 0, 0.2, 1) both pageFadeIn;
+}
+
+@keyframes pageFadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes pageFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Subtle fallback fade-in on <main> for browsers without View Transitions */
+@supports not (view-transition-name: none) {
+    main {
+        animation: 180ms ease-out both pageFadeIn;
+    }
+}
